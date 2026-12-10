@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clue Ground Zero</title>
+<meta name="description" content="A team Secret Santa game portal with tabs for rules, your profile, three game days and a leaderboard. Players join under pseudonyms, pick their elf, write three clues about themselves, solve personal emoji and riddle puzzles, complete secret missions and guess their Secret Santa. Festive red and pine design with trophy podium, like an office mystery party game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful office mystery, warm, never childish
+   IDEA: a North Pole detective case file split into day-by-day folders
+   PICTURE: gift under a magnifying glass in the header, then the working game in tabs
+   COLOUR+TYPE: crimson field, pine support, gold accent on snow white; Fredoka titles, Inter body
+   LAYOUT: compact red header, stage band, sticky tab bar, one tab panel at a time */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#101a16);--card:light-dark(#fff,#18251f);--ink:light-dark(#1b1b1b,#f1efe9);--mute:light-dark(#62605b,#a9b3ad);--red:#c8102e;--pine:light-dark(#0f3d2e,#7fd1a8);--gold:#f2b53c;--line:light-dark(#e6e1d8,#2a3a33);--warm:light-dark(#fdf3dc,#2a2416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(36px,5.5vw,58px);font-weight:700}
+.hero p{max-width:54ch;margin:12px 0 0;font-size:17px;opacity:.95}
+.hero svg{width:100%;height:auto;max-height:220px}
+@media(max-width:700px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-height:150px}}
+</style>
+<header class="hero band"><div class="wrap">
+  <div>
+    <h1>Clue Ground Zero</h1>
+    <p>Seventeen elves, three days, one question: who is your Secret Santa? Play under a pseudonym, solve your puzzles, finish your secret missions and race up the leaderboard, from your desk or from home.</p>
+  </div>
+  <svg viewBox="0 0 320 240" aria-hidden="true">
+    <ellipse cx="150" cy="222" rx="110" ry="12" fill="rgba(0,0,0,.18)"/>
+    <rect x="70" y="110" width="160" height="110" rx="8" fill="#0f3d2e"/>
+    <rect x="62" y="92" width="176" height="34" rx="6" fill="#145a42"/>
+    <rect x="138" y="92" width="24" height="128" fill="#f2b53c"/>
+    <path d="M150 92c-30-34-62-22-48-4 8 10 30 8 48 4zM150 92c30-34 62-22 48-4-8 10-30 8-48 4z" fill="#f2b53c"/>
+    <circle cx="150" cy="92" r="9" fill="#d99a20"/>
+    <g transform="translate(205 60) rotate(28)"><circle r="46" fill="rgba(255,255,255,.22)" stroke="#fff" stroke-width="11"/><circle cx="-14" cy="-16" r="10" fill="rgba(255,255,255,.55)"/><rect x="-8" y="50" width="16" height="70" rx="8" fill="#fff"/></g>
+    <text x="196" y="74" font-family="Fredoka" font-size="44" font-weight="700" fill="#fff" text-anchor="middle">?</text>
+  </svg>
+</div></header>
+
+<style>
+.stage{background:var(--pine);color:light-dark(#fff,#0b1511);padding-block:16px}
+.stage .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.stage b{font-family:Fredoka,sans-serif;font-size:clamp(20px,2.6vw,26px);font-weight:600}
+.stage span{opacity:.9}
+.steps{display:flex;gap:6px}.steps i{width:30px;height:8px;border-radius:9px;background:rgba(255,255,255,.3)}.steps i.on{background:var(--gold)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.tabs a{flex:none;color:var(--ink);text-decoration:none;padding:10px 18px;border-radius:99px;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:6px}
+nav.tabs a:hover{background:var(--line)}
+nav.tabs a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+nav.tabs a.on{background:var(--red);color:#fff}
+nav.tabs a .lock{font-size:12px;opacity:.7}
+</style>
+<section class="stage band"><div class="wrap"><div><b id="stTitle">Connecting to the North Pole…</b><br><span id="stText">Loading the game.</span></div><div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div></section>
+<nav class="tabs" aria-label="Sections">
+  <a href="#rules" data-tab="rules">Rules</a>
+  <a href="#me" data-tab="me">About Me</a>
+  <a href="#day1" data-tab="day1">Day 1</a>
+  <a href="#day2" data-tab="day2">Day 2</a>
+  <a href="#day3" data-tab="day3">Day 3</a>
+  <a href="#board" data-tab="board">Leader Board</a>
+</nav>
+
+<style>
+main .wrap{display:grid;gap:clamp(18px,2.5vw,28px)}
+.panel[hidden]{display:none}
+.panel{display:grid;gap:clamp(18px,2.5vw,28px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px)}
+.card h2{font-size:clamp(24px,3vw,30px)}
+.card h3{font-size:21px}
+.sub{color:var(--mute);margin:6px 0 16px;max-width:70ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(18px,2.5vw,28px)}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input,.row>select{flex:1 1 200px;width:auto}
+.btn{min-height:44px;border:0;border-radius:12px;padding:10px 20px;background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:36px;padding:4px 12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.msg{font-size:14px;margin-top:10px;font-weight:600;color:var(--pine)}.msg.err{color:var(--red)}
+.empty{color:var(--mute);padding:18px;border:1.5px dashed var(--line);border-radius:14px;text-align:center}
+.tag{display:inline-block;background:var(--gold);color:#1b1b1b;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.warm{background:var(--warm);border-radius:14px;padding:16px 18px}
+.big{font-family:Fredoka,sans-serif;font-size:22px;font-weight:600}
+.locked{display:grid;place-items:center;text-align:center;gap:10px;padding:clamp(30px,6vw,64px) 20px}
+.locked svg{width:72px;height:72px}
+.locked h2{font-size:clamp(24px,3vw,32px)}
+</style>
+<main class="band"><div class="wrap">
+
+<style>
+#rulesBody{display:grid;gap:18px;max-width:100%}
+#rulesBody .rules-section{border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.5vw,22px)}
+#rulesBody .rules-section h3{color:var(--pine);padding-bottom:12px;border-bottom:1px solid var(--line)}
+#rulesBody ol{padding-left:1.55em;margin:0}
+#rulesBody li{padding:10px 0 10px 5px;overflow-wrap:anywhere}
+#rulesBody li+li{border-top:1px solid var(--line)}
+#rulesBody li::marker{color:var(--pine);font-weight:700}
+#rulesBody .rules-callout{background:var(--warm);border-radius:14px;padding:16px 18px;margin:0}
+#rulesBody .rules-finale{background:var(--red);color:#fff;border-radius:14px;padding:18px 20px;margin:0;font-family:Fredoka,Inter,sans-serif;font-size:clamp(19px,2.4vw,24px);font-weight:600;text-align:center}
+#rulesBody .rules-plain{margin:0;white-space:pre-wrap}
+</style>
+<section class="panel" id="p-rules" hidden>
+  <div class="card"><h2>Rules</h2><div id="rulesBody" style="margin-top:14px"></div></div>
+</section>
+
+<section class="panel" id="p-me" hidden>
+  <div class="card" id="joinCard">
+    <h2 id="joinTitle">Join the game</h2>
+    <div class="card" id="keyCard" hidden style="border:2px dashed var(--gold);margin-bottom:18px"><h2>Enter the team key</h2><p class="sub">Your Chief Elf sent the team a link or a key. If you opened the link, you're already set. Otherwise paste the key here once and this device will remember it.</p><form id="keyForm" class="row"><input id="keyIn" autocomplete="off" placeholder="github_pat_…" required><button class="btn">Save key</button></form><div class="msg" id="keyMsg" role="status"></div></div>
+    <p class="sub" id="joinSub">Your real name only helps your Santa know who to shop for. Everywhere else you play as your pseudonym, and nobody learns which pseudonym is yours until the Grand Reveal.</p>
+    <form id="joinForm">
+      <div class="two" style="gap:0 24px">
+        <div><label for="jName">Your name</label><select id="jName" required><option value="">Find your name…</option></select></div>
+        <div><label for="jPin">Your 6-digit PIN</label><input id="jPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" placeholder="Pick one and remember it"><p class="note" id="pinHint" style="margin-top:4px">You'll use it to log in on another device.</p></div>
+        <div class="jx"><label for="jAlias">Your secret pseudonym</label><div class="row"><input id="jAlias" maxlength="28" required><button type="button" class="btn alt" id="rollAlias">Surprise me</button></div></div>
+        <div class="jx"><label for="jWish">Wishlist (2–3 ideas around ₹1,000)</label><textarea id="jWish" maxlength="300" placeholder="A desk plant, dark chocolate, a fun mug"></textarea></div>
+        <div class="jx"><label for="jNope">Please, no…</label><textarea id="jNope" maxlength="200" placeholder="Scented candles"></textarea></div>
+      </div>
+      <div class="row" style="margin-top:16px"><button class="btn" id="joinBtn">Join the hunt</button></div>
+      <div class="msg" id="joinMsg" role="status"></div>
+    </form>
+    <div id="meBox" hidden></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Pick your elf</h2><p class="sub">Your elf is the name on your chit, the person you are Secret Santa for.</p><div id="elfBody"><div class="empty">Join the game first.</div></div></div>
+    <div class="card"><h2>My mystery clues</h2><p class="sub">Write 3 clues about yourself. Your elf gets the difficult one on Day 1, the medium one on Day 2 and the easy one on Day 3. Each clue locks when its day starts.</p><div id="clueBody"><div class="empty">Join the game first.</div></div></div>
+  </div>
+  <div class="card"><h2>🧾 My mission proof</h2><p class="sub">Your classified evidence locker. Submit from here or the daily mission card — both use the same record. No need to submit twice.</p><div id="myProofBody"><div class="empty">Join the game first.</div></div></div>
+</section>
+
+<style>
+.proof-form{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.proof-form textarea{min-height:85px}.proof-record{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.proof-record .proof-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.proof-history{display:grid;gap:10px}.audit-scroll{overflow-x:auto;margin-top:10px}.audit-table{min-width:850px;table-layout:fixed}.audit-table td{vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}.audit-table td:last-child{white-space:normal}.audit-table th:nth-child(1){width:12%}.audit-table th:nth-child(2){width:6%}.audit-table th:nth-child(3){width:23%}.audit-table th:nth-child(4){width:25%}.audit-table th:nth-child(5){width:17%}.audit-table th:nth-child(6){width:17%}
+.mission{background:var(--red);color:#fff;border-radius:14px;padding:18px 20px;font-family:Fredoka,sans-serif;font-size:21px;font-weight:600;line-height:1.25}
+.pzs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.pz{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.pz .k{font-size:13px;color:var(--mute)}
+.pz .qq{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.pz .qq.emo{font-size:34px;letter-spacing:4px;line-height:1.2}
+.pz.ok{border-color:var(--pine);background:light-dark(#eef7f2,#15261e)}
+.ph{border:2px dashed var(--line);border-radius:14px;padding:18px 20px;color:var(--mute);font-family:Fredoka,sans-serif;font-size:19px;font-weight:600;background:var(--bg)}
+.ghostq{color:var(--mute);opacity:.6}
+.clueBig{font-family:Fredoka,sans-serif;font-size:clamp(20px,2.6vw,26px);font-weight:600;line-height:1.3}
+.prev{border-left:4px solid var(--line);padding-left:12px;margin-top:10px;color:var(--mute)}
+</style>
+<section class="panel" id="p-day1" hidden></section>
+<section class="panel" id="p-day2" hidden></section>
+<section class="panel" id="p-day3" hidden></section>
+
+<style>
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,18px);align-items:end;margin:8px 0 18px}
+.pd{display:flex;flex-direction:column;align-items:center;text-align:center}
+.pd svg{width:clamp(64px,12vw,110px);height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}
+.pd.p1 svg{width:clamp(84px,16vw,150px);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
+.pd .nm{font-family:Fredoka,sans-serif;font-weight:600;font-size:clamp(15px,2vw,19px);margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd .pt{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(20px,3vw,28px)}
+.pd .step{width:100%;border-radius:14px 14px 0 0;margin-top:8px;display:grid;place-items:center;color:#fff;font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(26px,4vw,40px)}
+.pd.p1 .step{height:120px;background:linear-gradient(#e2a52a,#b77c10)}
+.pd.p2 .step{height:86px;background:linear-gradient(#a9b0b8,#7c848d)}
+.pd.p3 .step{height:62px;background:linear-gradient(#c98652,#97582b)}
+.pd.me .nm{color:var(--red)}
+.pd.ghost{opacity:.35}
+.crown{font-size:13px;font-weight:600;background:var(--gold);color:#1b1b1b;border-radius:99px;padding:2px 10px;margin-bottom:6px;white-space:nowrap}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-bottom:18px}
+.bd{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--warm)}
+.bd svg{width:40px;height:40px;flex:none}
+.bd small{display:block;color:var(--mute);font-size:13px}
+.bd b{font-family:Fredoka,sans-serif;font-size:17px;font-weight:600}
+table.lb{width:100%;border-collapse:collapse;font-size:15px}
+table.lb th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1.5px solid var(--line)}
+table.lb td{padding:10px;border-bottom:1px solid var(--line)}
+table.lb td.n,table.lb th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.lb tr.me td{background:var(--warm)}
+table.lb td.tot{font-family:Fredoka,sans-serif;font-weight:700;font-size:18px}
+.rk{font-family:Fredoka,sans-serif;font-weight:700}
+.reveal{display:grid;gap:10px}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:var(--warm)}
+.rv span:last-child{text-align:right}.rv em{color:var(--mute);font-style:normal;font-size:14px;display:block}
+.elf{border:2px dashed var(--gold)}
+.dayBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dayBtns .btn.cur{background:var(--pine);color:light-dark(#fff,#0b1511);border-color:transparent}
+.plist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.plist span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px}
+</style>
+<section class="panel" id="p-board" hidden>
+  <div class="card" id="revealCard" hidden><h2>The Grand Reveal</h2><p class="sub">Masks off. Here is who was Santa for whom.</p><div class="reveal" id="revealBody"></div></div>
+  <div class="card">
+    <h2>Leader Board</h2>
+    <p class="sub">Everyone, by pseudonym. Each correct answer or Santa guess earns 1 mark, and the first person to crack that question earns 2. Missions earn 3 when fully done and 1 when partly done, with a 2-mark bonus for completing all three. Penalties are deducted.</p>
+    <div id="podium"></div>
+    <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Pseudonym</th><th class="n" title="Santa guesses">🔍 Guesses</th><th class="n" title="Puzzles">🧩 Puzzles</th><th class="n" title="Missions and bonus">🎯 Missions</th><th class="n" title="Penalties">⚠️ Penalties</th><th class="n">Total</th></tr></thead><tbody id="lbBody"></tbody></table></div>
+    <p class="note">The Chief Elf's desk publishes scores automatically while it is open. <span id="boardTime"></span> <span id="syncInfo"></span></p>
+  </div>
+  <details class="card" id="elfLogin"><summary style="cursor:pointer;font-weight:600">Chief Elf login</summary><form id="adminForm" style="margin-top:12px"><label for="adminPass" id="adminLbl">Chief Elf passphrase</label><div class="row"><input id="adminPass" type="password" autocomplete="off" required><button class="btn">Unlock</button></div><div class="msg" id="adminMsg" role="status"></div></form></details>
+  <div class="card elf" id="elfDesk" hidden>
+    <h2>Chief Elf's desk</h2>
+    <p class="sub">Unlocked on this device. <button type="button" class="btn alt sm" id="adminOut">Lock the desk</button></p>
+    <label>Game stage</label>
+    <div class="dayBtns" id="dayBtns"></div>
+    <label>Players joined: <span id="pCount">0</span></label>
+    <div class="plist" id="pList"></div>
+    <label>Chit check</label>
+    <div id="chitBox" class="note" style="margin-top:0"></div>
+    <label>Puzzle and mission pool</label>
+    <div id="poolBox" class="note" style="margin-top:0"></div>
+    <label>Time windows</label>
+    <div class="row" id="relaxBox"></div>
+    <div style="margin-top:24px"><h3>🧾 Mission Log</h3><p class="note">Private review of submitted missions. Set each to Full (+3), Partial (+1), Not done (0) or UFM (−6, for marking an unperformed mission as done). No proof is published to the leaderboard.</p><div id="missionAudit" class="audit-scroll"></div><div class="msg" id="auditMsg" role="status"></div></div>
+    <div style="margin-top:24px"><h3>⚠️ Penalties & forfeits</h3><p class="note">For rule breaks the portal can't detect, such as revealing your mission or your elf. A forfeit wipes the player's score up to now; later points still count.</p>
+      <div class="two" style="gap:0 16px"><div><label for="penWho">Player</label><select id="penWho"><option value="">Pick a player…</option></select></div><div><label for="penPts">Marks to deduct</label><input id="penPts" type="number" min="1" max="200" step="1" value="6"></div></div>
+      <label for="penWhy">Reason</label><input id="penWhy" maxlength="160" placeholder="Revealed their secret mission">
+      <div class="row" style="margin-top:12px"><button class="btn" type="button" id="penAdd">Deduct marks</button><button class="btn alt" type="button" id="penForfeit">Forfeit score so far</button></div>
+      <div class="msg" id="penMsg" role="status"></div><div id="penList" class="proof-history" style="margin-top:10px"></div></div>
+    <label for="rulesIn">Rules text, shown on the Rules tab</label>
+    <textarea id="rulesIn" style="min-height:160px" placeholder="Paste the rules here"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn" id="rulesSave">Save rules</button><button class="btn alt" id="scoreBtn">Refresh now</button></div>
+    <div class="msg" id="elfMsg" role="status"></div>
+    <p class="note">Moving to "Reveal" unmasks every Santa on everyone's screen. Don't switch days to test: whoever does will see that day's real puzzles.</p>
+  </div>
+</section>
+
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'elf';
+const ROSTER=['Raghvender','Raghuveer','Deeksha','Charles','Avinash','Varun','Vineet','Pabitra','Amit','Vaishali','Akhila','Sandhya','Arvind','Mansoor','Shrirang','Gireesh','Vishal'].sort((a,b)=>a.localeCompare(b));
+const STAGES=[
+ {t:'Sign-ups are open',d:'Join, pick your elf and write your 3 mystery clues on the About Me tab.'},
+ {t:'Day 1 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 11:00. Puzzles and guesses open 11:00 to 14:00 IST.'},
+ {t:'Day 2 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 11:00. Riddles and guesses open 11:00 to 14:00 IST.'},
+ {t:'Day 3 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 11:00. Final guess opens 11:00 to 14:00 IST.'},
+ {t:'The Grand Reveal',d:'Masks off! See who was Santa for whom on the Leader Board tab.'}];
+const TRIES=3,ANS=1,FIRST=2,MFULL=3,MPART=1,MUFM=-6,MBONUS=2;
+const MS_PTS={full:MFULL,partial:MPART,none:0,ufm:MUFM},MS_LABEL={full:'Fully completed · +'+MFULL,partial:'Partially completed · +'+MPART,none:'Not completed · 0',ufm:'Unfair means · '+MUFM};
+const WIN={mission:[540,1440],input:[0,660],answer:[660,840]};
+const istMin=t=>{const x=new Date((t??Date.now())+19800000);return x.getUTCHours()*60+x.getUTCMinutes()};
+const hm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const relaxed=()=>!!S.game.relax;
+const inWin=(w,t)=>relaxed()||(istMin(t)>=WIN[w][0]&&istMin(t)<WIN[w][1]);
+const ansState=d=>day()<d?'later':day()>d?'closed':relaxed()?'open':istMin()<WIN.answer[0]?'soon':istMin()<WIN.answer[1]?'open':'closed';
+const missionOpen=d=>day()===d&&inWin('mission');
+const clueReleased=i=>day()>i||(day()===i&&(relaxed()||istMin()>=WIN.input[1]));
+const clueLocked=i=>day()>i||(day()===i&&!relaxed()&&istMin()>=WIN.input[1]);
+const mstat=m=>!m?null:m.status||(m.revoked?'none':m.done?'full':null);
+const LEVEL=['','Difficult','Medium','Easy'],LKEY=['','hard','med','easy'];
+const A1=['Agent','Captain','Professor','Detective','Sir','Lady','Doctor','Major','Inspector','Baron'];
+const A2=['Tinsel','Cocoa','Snowflake','Jingles','Gingerbread','Mistletoe','Sprinkles','Candy Cane','Frostbite','Marshmallow','Sleighbell','Eggnog','Twinkle','Pinecone','Plum Pudding'];
+const RULES_EDITION=3;
+const PROOF_RULES="Mission Proof & Bounty Hunters\n1. No proof, no sleigh ride. Before hitting Mission done!, add a short, truthful proof note in About Me → My mission proof or on the day's mission card: a message link, channel, call time, or who saw it. Submit it on the same game day; the Chief Elf may check it privately. Keep confidential work details and personal information out of your evidence.\n2. Witness protection, North Pole edition. Optionally select a teammate who actually witnessed the activity. They need not know it was a mission, and no notification will be sent. No recruiting fake witnesses or exposing your mission!\n3. Bounty Hunter alert. If you spot suspiciously specific phrases, random GIFs or unexpected questions in Slack, Teams or Zoom, make a private note. At the Grand Reveal, the Chief Elf will give the sharpest mission-spotter a bonus shoutout. No public accusations or mission spoilers, Sherlock!\n4. The Chief Elf has an audit trail. Proof notes, optional witnesses and timestamps are intended for the submitting player and Chief Elf only. Suspicious or accidental completions may be marked Not completed (0) or, if unperformed, Unfair means (−6). Other rule penalties are separate and subject to the organisers' decision.\n5. Keep it discreet, not dramatic. Never post your proof publicly, share a colleague's private messages without permission, or disrupt work to manufacture evidence. Santa appreciates creativity, not incident tickets.";
+const BASE_RULES="🎄 Welcome to Clue Ground Zero! Three days of mystery, mischief and festive espionage. Keep your Santa hat on, your detective skills sharp and your secrets under lock and key!\n\nGeneral Game Rules\n1. Participation is mandatory. You signed up for this festive adventure — there is no turning back now. Santa has your name on the list!\n2. Never reveal who your elf is to anyone, at any time during the game, until the official Grand Reveal. Loose lips may earn you an honorary exile from the North Pole community!\n3. The expected gift value is around ₹1,000. A little extra generosity is always welcome — we know you're rich. 😉\n4. The daily input window (including your Clue of the Day) is open from 09:00 to 11:00 IST on the respective game day. Even Santa has deadlines!\n5. Answers and guesses may be submitted only between 11:00 and 14:00 IST on the respective game day. No early birds, no late reindeer.\n6. The Secret Mission of the Day opens at 09:00 IST. Your morning coffee now comes with a side of espionage.\n7. No real names on the gift card — neither yours nor your elf's. Instead, write a clever hint that helps your elf work out who you are. Be mysterious, not impossible!\n8. Make sure your wrapped gift reaches our seating bay by 11:00 IST on 16 December 2026. Santa's delivery SLA is non-negotiable!\n9. Edible gifts are allowed only if they have a shelf life of at least one month. No gifts with a shorter expiry date — the surprise should last longer than the reveal.\n10. Keep your pseudonym and personal clues confidential. No sharing answers, exchanging screenshots or forming secret detective alliances. Sherlock worked for his victories!\n11. Make your clues truthful, creative and fair. Respect your elf's preferences and keep gifts and messages workplace-appropriate.\n12. Submit your entries through the portal within the designated windows. In case of a genuine technical issue or dispute, contact the organisers promptly. Their decision will be final — even Santa needs a referee.\n\nSecret Mission Rules\n1. Complete each secret mission on its designated day, either in person or virtually, and confirm completion on the portal. No mission carryovers — this is Secret Santa, not a backlog grooming session!\n2. Maintain office decorum, respect everyone's boundaries and avoid disrupting work. Mischief is encouraged; HR escalations are not.\n3. Keep your secret mission absolutely confidential. If you reveal it to anyone (other than the organisers when necessary), your entire score accumulated up to that point will be forfeited. Silence is golden — and so are your points!\n4. Marking an unperformed mission as successful attracts a penalty of twice the day's full mission score (−6 marks). Santa sees everything, including suspicious status updates.\n5. Successfully complete all secret missions on their designated days to unlock an extra 2 marks. Consistency earns you bragging rights and bonus points!\n\nScoring\n1. Correct answer or guess to each question: +1 mark. The first participant to correctly answer that question earns +2 marks instead. Speed and accuracy — the ultimate festive power couple!\n2. Fully completed secret mission: +3 marks. Partially completed: +1 mark. Not completed: 0 marks. Unfair means (UFM) as defined by the rules: −6 marks from your total score. Play smart, not sneaky in the wrong way!\n3. All secret missions successfully completed on their designated days: +2 bonus marks. Consider it Santa's performance bonus.\n\nNeed help? Reach out to the organisers for any questions, clarifications or technical issues. We're your friendly North Pole help desk!\n\n🎅 ALL THE BEST! 🎁 May your clues be clever, your missions legendary and your Santa identity remain classified!";
+function withProofRules(text){
+  if(/^Mission Proof & Bounty Hunters:?\s*$/m.test(text))return text;
+  const heading=/^Scoring:?\s*$/m;
+  return heading.test(text)?text.replace(heading,()=>PROOF_RULES+'\n\nScoring'):text+'\n\n'+PROOF_RULES;
+}
+const DEFAULT_RULES=withProofRules(BASE_RULES);
+const S={game:{day:0},rules:DEFAULT_RULES,pool:null,players:{},clues:[],board:[],claimed:new Set(),assign:null,alias:null,guess:null,mission:null,pans:null,reveal:null,
+  all:{assign:{},alias:{},guesses:{},missions:{},pans:{}}};
+// ============ GitHub storage settings: fill these in once ============
+const CFG={owner:'cgz-data',repo:'cgz-data',branch:'main',dir:'data',poll:30000};
+// ====================================================================
+let me=null,admin=false,pickMode=false,tab='me';
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const SS={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+const GH={token:LS.get('cgz.key'),tree:{},blobs:{},ready:false,p:null,err:'',last:0};
+(()=>{const m=/[#&]key=([^&]+)/.exec(location.hash);if(m){GH.token=decodeURIComponent(m[1]).trim();LS.set('cgz.key',GH.token);history.replaceState(null,'',location.pathname+location.search+'#me')}})();
+me=LS.get('cgz.me');
+const b64e=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(x)};
+const b64d=s=>{const x=atob(String(s).replace(/\s/g,''));const u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return new TextDecoder().decode(u)};
+const sha=async s=>{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')};
+async function api(path,opts={}){
+  const r=await fetch('https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+path,{...opts,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+GH.token,'X-GitHub-Api-Version':'2022-11-28',...(opts.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;e.limit=r.headers.get('x-ratelimit-remaining')==='0';throw e}
+  return r.status===204?null:r.json();
+}
+const get=k=>{const s=GH.tree[k];return s?GH.blobs[s]??null:null};
+function sync(){
+  if(!GH.token)return Promise.resolve();
+  if(GH.p)return GH.p;
+  GH.p=(async()=>{try{
+    const t=await api('/git/trees/'+encodeURIComponent(CFG.branch)+'?recursive=1'),pre=CFG.dir+'/',m={};
+    for(const x of t.tree||[])if(x.type==='blob'&&x.path.startsWith(pre)&&x.path.endsWith('.json'))m[x.path.slice(pre.length,-5)]=x.sha;
+    let changed=!GH.ready||Object.keys(m).length!==Object.keys(GH.tree).length;
+    for(const [k,s] of Object.entries(m)){
+      if(GH.tree[k]!==s)changed=true;
+      if(!(s in GH.blobs)){const c=LS.get('cgz.b.'+s);
+        if(c){try{GH.blobs[s]=JSON.parse(c)}catch(e){}}
+        if(!(s in GH.blobs)){const b=await api('/git/blobs/'+s);let v=null;try{v=JSON.parse(b64d(b.content))}catch(e){}GH.blobs[s]=v;if((b.size||0)<200000)LS.set('cgz.b.'+s,JSON.stringify(v))}}
+    }
+    GH.tree=m;GH.err='';GH.ready=true;GH.last=Date.now();if(changed)derive();else renderSync();
+  }catch(e){GH.err=e.status===401?'key':e.status===404?'repo':e.limit?'limit':'net';derive()}
+  finally{GH.p=null}})();
+  return GH.p;
+}
+async function put(k,data){
+  const body={message:'cgz: '+k,content:b64e(JSON.stringify(data,null,1)),branch:CFG.branch};if(GH.tree[k])body.sha=GH.tree[k];
+  const r=await api('/contents/'+CFG.dir+'/'+k+'.json',{method:'PUT',body:JSON.stringify(body)});
+  GH.tree[k]=r.content.sha;GH.blobs[r.content.sha]=data;
+}
+async function delFile(k){if(!GH.tree[k])return;await api('/contents/'+CFG.dir+'/'+k+'.json',{method:'DELETE',body:JSON.stringify({message:'cgz: remove '+k,sha:GH.tree[k],branch:CFG.branch})});delete GH.tree[k]}
+async function mutate(k,fn){
+  for(let i=0;i<4;i++){
+    if(i)await sync();
+    const cur=JSON.parse(JSON.stringify(get(k)||{}));const next=await fn(cur);if(next===false)return false;
+    try{await put(k,next||cur);derive();return true}
+    catch(e){if((e.status===409||e.status===422)&&i<3)continue;throw e}
+  }
+}
+const savePlayer=fn=>mutate('players/'+me,fn);
+// ---------- encryption ----------
+const C=crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
+const ab2b=b=>{const u=new Uint8Array(b);let x='';for(let i=0;i<u.length;i+=8192)x+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(x)};
+const b2ab=s=>{const x=atob(s);const u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const rid=()=>[...rnd(8)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function stretch(secret,salt){
+  const base=await C.importKey('raw',te.encode(secret),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b2ab(salt),iterations:250000},base,512));
+  return {raw:ab2b(bits.slice(0,32)),ver:hex(await C.digest('SHA-256',bits.slice(32)))};
+}
+const aesKey=raw=>C.importKey('raw',b2ab(raw),'AES-GCM',false,['encrypt','decrypt']);
+async function seal(raw,obj){const iv=rnd(12);const ct=await C.encrypt({name:'AES-GCM',iv},await aesKey(raw),te.encode(JSON.stringify(obj)));return {iv:ab2b(iv),ct:ab2b(ct)}}
+async function open_(raw,box){return JSON.parse(td.decode(await C.decrypt({name:'AES-GCM',iv:b2ab(box.iv)},await aesKey(raw),b2ab(box.ct))))}
+async function sealFor(pubJwk,obj){
+  const pub=await C.importKey('jwk',pubJwk,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const eph=await C.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const k=await C.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv=rnd(12);const ct=await C.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(obj)));
+  return {epk:await C.exportKey('jwk',eph.publicKey),iv:ab2b(iv),ct:ab2b(ct)};
+}
+async function openFrom(priv,box){
+  const epk=await C.importKey('jwk',box.epk,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const k=await C.deriveKey({name:'ECDH',public:epk},priv,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(td.decode(await C.decrypt({name:'AES-GCM',iv:b2ab(box.iv)},k,b2ab(box.ct))));
+}
+const KEY={self:null,adminRaw:null,adminPriv:null};
+KEY.self=me?LS.get('cgz.sk.'+me):null;
+const dcache={};
+async function cached(tag,box,fn){const id=tag+'|'+box.ct.slice(0,40)+box.ct.length;if(id in dcache)return dcache[id];try{return dcache[id]=await fn()}catch(e){return dcache[id]=null}}
+const blankSecret=()=>({alias:'',elf:'',clueId:rid(),guesses:{},missions:{}});
+async function mySecret(file){const f=file||get('players/'+me);if(!f?.self||!KEY.self)return null;return cached('s'+me,f.self,()=>open_(KEY.self,f.self))}
+async function saveSecret(fn){
+  const st=get('admin/state');if(!st?.pub)throw new Error('not set up');
+  return savePlayer(async p=>{const s=(p.self&&KEY.self?await open_(KEY.self,p.self):null)||blankSecret();await fn(s);p.self=await seal(KEY.self,s);p.adm=await sealFor(st.pub,s);return p});
+}
+async function adminSecret(){const f=get('admin/secret');if(!f?.box||!KEY.adminRaw)return {reviews:{},penalties:{}};return (await cached('a',f.box,()=>open_(KEY.adminRaw,f.box)))||{reviews:{},penalties:{}}}
+async function mutateAdmin(fn){return mutate('admin/secret',async f=>{const cur=f.box?await open_(KEY.adminRaw,f.box):{reviews:{},penalties:{}};cur.reviews=cur.reviews||{};cur.penalties=cur.penalties||{};await fn(cur);return {box:await seal(KEY.adminRaw,cur)}})}
+// ---------- derive ----------
+let dSeq=0,pubT=null;
+function derive(){const n=++dSeq;deriveAsync(n).catch(e=>console.error(e))}
+async function deriveAsync(n){
+  const P={},PA={},raw={};
+  for(const k of Object.keys(GH.tree)){if(!k.startsWith('players/'))continue;const id=k.slice(8),p=get(k);if(!p||!p.name)continue;raw[id]=p;
+    P[id]={name:p.name,wish:p.wish||'',nope:p.nope||'',ts:p.ts};PA[id]=p.pans||{}}
+  if(me&&!raw[me]&&GH.ready){me=null;LS.del('cgz.me')}
+  const st=get('admin/state')||{};
+  S.game={day:st.day|0,relax:!!st.relax};S.setup=!!st.pub;S.adminSalt=st.salt||'';
+  const ru=get('admin/rules');S.rules=ru?.text?.trim()?ru.text:DEFAULT_RULES;
+  S.pool=get('pool/main');S.players=P;
+  const clues={};for(const k of Object.keys(GH.tree))if(k.startsWith('clues/')){const c=get(k);if(c)clues[k.slice(6)]={id:k.slice(6),to:c.to||'',hard:c.hard||'',med:c.med||'',easy:c.easy||''}}
+  S.clueFiles=clues;
+  S.claimed=new Set(Object.keys(GH.tree).filter(k=>k.startsWith('claims/')).map(k=>k.slice(7)));
+  S.aliasTaken=new Set(Object.keys(GH.tree).filter(k=>k.startsWith('taken/')).map(k=>k.slice(6)));
+  const my=me?await mySecret(raw[me]):null;S.my=my;
+  S.alias=my?.alias?{alias:my.alias}:null;S.assign=my?.elf?{giftee:my.elf}:null;S.guess=my?.guesses||null;S.mission=my?.missions||null;S.pans=PA[me]||null;
+  if(my?.elf)S.claimed.delete(slug(my.elf));
+  const myC=my?.clueId&&clues[my.clueId];
+  admin=!!KEY.adminPriv;
+  const AS={},A={},G={},M={},ALL={};let sec={reviews:{},penalties:{}};
+  if(admin){
+    sec=await adminSecret();
+    for(const [id,p] of Object.entries(raw)){if(!p.adm)continue;const s=await cached('d'+id,p.adm,()=>openFrom(KEY.adminPriv,p.adm));if(!s)continue;ALL[id]=s;
+      if(s.alias)A[id]={alias:s.alias};if(s.elf)AS[id]={giftee:s.elf};G[id]=s.guesses||{};
+      const ms={};for(const d of ['d1','d2','d3']){const x=s.missions?.[d],r=sec.reviews?.[id]?.[d];if(x)ms[d]=r?{...x,...r}:x}M[id]=ms}
+  }
+  S.all={assign:AS,alias:A,guesses:G,missions:M,pans:PA,penalties:sec.penalties||{}};
+  S.clues=admin?Object.entries(ALL).filter(([id,s])=>s.alias&&clues[s.clueId]).map(([id,s])=>({...clues[s.clueId],alias:s.alias,to:s.elf||clues[s.clueId].to})):Object.values(clues).concat(myC&&my.alias?[{...myC,alias:my.alias}]:[]);
+  const b=get('board');S.board=b?.rows||[];S.boardAt=b?.at||0;
+  S.reveal=S.game.day===4?get('reveal'):null;
+  if(n!==dSeq)return;
+  try{render()}catch(e){console.error(e)}
+  if(admin){clearTimeout(pubT);pubT=setTimeout(publishBoard,1500)}
+}
+async function publishBoard(){
+  if(!admin)return;
+  const rows=computeBoard().sort((a,b)=>b.total-a.total||a.alias.localeCompare(b.alias)),cur=get('board');
+  if(JSON.stringify(cur?.rows||[])!==JSON.stringify(rows)){try{await put('board',{rows,at:Date.now()});derive()}catch(e){}}
+  if(day()===4){const pairs=Object.entries(S.all.assign).filter(([s])=>S.players[s]).map(([s,a])=>({santa:name(s),alias:S.all.alias[s]?.alias||'',giftee:a.giftee}));
+    if(JSON.stringify(get('reveal')?.pairs||[])!==JSON.stringify(pairs)){try{await put('reveal',{pairs});derive()}catch(e){}}}
+}
+function renderSync(){
+  const i=$('#syncInfo');if(i)i.textContent=GH.last?'Last checked '+new Date(GH.last).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST.':'';
+  $('#keyCard').hidden=!!GH.token&&GH.err!=='key';
+  const bt=$('#boardTime');if(bt)bt.textContent=S.boardAt?'Scores as of '+new Date(S.boardAt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST.':'';
+  if(!GH.token){$('#stTitle').textContent='Enter the team key to play';$('#stText').textContent='Open the link your Chief Elf sent, or paste the key on the About Me tab.';return}
+  if(GH.err){const t={key:['That team key did not work','Ask your Chief Elf for a fresh link, then paste the key on the About Me tab.'],repo:['Game data not found','The Chief Elf needs to check the repository settings in the setup guide.'],limit:['Too many requests right now','GitHub asked us to slow down. The page will try again automatically in a minute.'],net:['Could not reach GitHub','Check your internet connection. The page will keep retrying.']}[GH.err];$('#stTitle').textContent=t[0];$('#stText').textContent=t[1]}
+}
+const proofDraft={},proofBusy=new Set(),proofErrors={},auditBusy=new Set();
+S.all.penalties={};
+const name=x=>S.players[x]?.name||x||'Someone';
+const myName=()=>S.players[me]?.name;
+const uidOf=n=>Object.keys(S.players).find(u=>S.players[u].name===n);
+const others=()=>ROSTER.filter(n=>n!==myName());
+const opt=(list,cur)=>list.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+const day=()=>S.game.day|0;
+const dec=(b64,k)=>{try{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^k.charCodeAt(i%k.length);return new TextDecoder().decode(u)}catch(e){return ''}};
+const normA=s=>String(s||'').toLowerCase().trim().replace(/^(a|an|the)\s+/,'').replace(/[^a-z0-9]/g,'');
+const isRight=(a,keys)=>{const n=normA(a);return !!n&&keys.some(k=>n===k||(k.length>=4&&n.includes(k)))};
+const realClues=()=>S.clues.filter(c=>'hard' in c||'med' in c||'easy' in c);
+const LOCK='<svg viewBox="0 0 72 72" aria-hidden="true"><rect x="14" y="30" width="44" height="34" rx="8" fill="#c8102e"/><path d="M24 30v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#0f3d2e" stroke-width="7"/><circle cx="36" cy="46" r="5" fill="#f2b53c"/><rect x="34" y="48" width="4" height="9" rx="2" fill="#f2b53c"/></svg>';
+
+const cache={};
+function kit(n){
+  const p=S.pool,i=ROSTER.indexOf(n);if(!p||i<0)return {e:[],r:[],m:[]};
+  const ck=n+'|'+p.v;if(cache[ck])return cache[ck];
+  const mk=(arr,perm,k,j,pre)=>{const idx=perm[k*i+j],it=arr[idx];return it?{key:pre+idx,c:it.c?dec(it.c,p.s):'',q:dec(it.q,p.s),keys:it.a.map(x=>normA(dec(x,p.s))).filter(Boolean),show:dec(it.a[0],p.s)}:null};
+  const r={e:[0,1,2,3,4].map(j=>mk(p.e,p.pe,5,j,'e')).filter(Boolean),r:[0,1,2].map(j=>mk(p.r,p.pr,3,j,'r')).filter(Boolean),m:[0,1,2].map(j=>{const it=p.m[p.pm[3*i+j]];return it?dec(it,p.s):''})};
+  return cache[ck]=r;
+}
+
+$('#rollAlias').onclick=()=>{$('#jAlias').value=A1[Math.random()*A1.length|0]+' '+A2[Math.random()*A2.length|0]};
+
+function showTab(){
+  const h=(location.hash||'').slice(1);tab=['rules','me','day1','day2','day3','board'].includes(h)?h:'me';
+  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+tab);
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));
+}
+addEventListener('hashchange',showTab);showTab();
+
+function renderStage(){
+  const g=day();$('#stTitle').textContent=STAGES[g].t;$('#stText').textContent=STAGES[g].d;
+  document.querySelectorAll('#steps i').forEach((e,i)=>e.classList.toggle('on',i<=g));
+  document.querySelectorAll('nav.tabs a').forEach(a=>{const m=/^day(\d)$/.exec(a.dataset.tab);if(m)a.innerHTML=`Day ${m[1]}${g<+m[1]?' <span class="lock">🔒</span>':''}`});
+}
+function renderRules(){
+  const text=S.rules||DEFAULT_RULES;
+  const headings={'General Game Rules':'🎁','Secret Mission Rules':'🕵️','Mission Proof & Bounty Hunters':'🧾','Scoring':'🏆'};
+  const blocks=[];let section=null;
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.trim();if(!line)continue;
+    const heading=line.replace(/:$/,'').trim();
+    if(Object.prototype.hasOwnProperty.call(headings,heading)){
+      section={heading,items:[]};blocks.push(section);continue;
+    }
+    const item=/^\d+[.)]\s+(.*)$/.exec(line);
+    if(section&&item){section.items.push(item[1]);continue;}
+    section=null;blocks.push({text:line});
+  }
+  const emphasized=t=>{
+    const split=t.indexOf('. ');
+    return split<0?esc(t):`<strong>${esc(t.slice(0,split+1))}</strong>${esc(t.slice(split+1))}`;
+  };
+  $('#rulesBody').innerHTML=blocks.map(b=>b.heading?
+    `<section class="rules-section"><h3><span aria-hidden="true">${headings[b.heading]}</span> ${esc(b.heading)}</h3><ol>${b.items.map(t=>`<li>${emphasized(t)}</li>`).join('')}</ol></section>`:
+    `<p class="${b.text.startsWith('🎅 ALL THE BEST')?'rules-finale':b.text.startsWith('🎄')||b.text.startsWith('Need help?')?'rules-callout':'rules-plain'}">${esc(b.text)}</p>`).join('');
+}
+function renderMe(){
+  const p=S.players[me];
+  $('#joinForm').hidden=!!p;$('#meBox').hidden=!p;
+  if(!p){$('#joinTitle').textContent='Join the game';const sel=$('#jName'),cur=sel.value,taken=new Set(Object.values(S.players).map(x=>x.name));
+    sel.innerHTML='<option value="">Find your name…</option>'+ROSTER.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}${taken.has(n)?' (joined: log in)':''}</option>`).join('');if(cur)$('#jName').onchange();}
+  else{
+    $('#joinTitle').textContent='About me';
+    $('#joinSub').textContent='Keep your pseudonym to yourself. It is how you appear on the leader board.';
+    $('#meBox').innerHTML=`<div class="two" style="gap:12px"><div class="warm"><div class="note" style="margin:0">Name</div><div class="big">${esc(p.name)}</div></div><div class="warm"><div class="note" style="margin:0">Pseudonym</div><div class="big">${esc(S.alias?.alias||'…')}</div></div></div><p class="note"><button type="button" class="btn alt sm" id="switchMe">Not you? Switch player</button></p>${p.wish||p.nope?`<p class="note">${p.wish?'Wishlist: '+esc(p.wish):''}${p.wish&&p.nope?' · ':''}${p.nope?'Please no: '+esc(p.nope):''}</p>`:''}`;
+  }
+  const sw=$('#switchMe');if(sw)sw.onclick=()=>{if(me)LS.del('cgz.sk.'+me);me=null;KEY.self=null;LS.del('cgz.me');derive()};
+  renderElf();renderClues();renderMyProof();
+}
+function renderElf(){
+  const el=$('#elfBody');
+  if(!S.players[me]){el.innerHTML='<div class="empty">Join the game first.</div>';return}
+  if(!S.assign?.giftee||pickMode){
+    el.innerHTML=`<form id="pickForm"><label for="pSel">Who is your elf? (the name on your chit)</label><div class="row"><select id="pSel"><option value="">Pick a name…</option>${opt(others().filter(n=>!S.claimed.has(slug(n))||n===S.assign?.giftee),S.assign?.giftee)}</select><button class="btn">Confirm</button></div><p class="note">Names already picked by another Santa are hidden. Only you and the Chief Elf can see who you picked.</p><div class="msg" id="pMsg" role="status"></div></form>`;
+    $('#pickForm').onsubmit=async e=>{e.preventDefault();const v=$('#pSel').value,m=$('#pMsg'),old=S.assign?.giftee;if(!v)return;
+      if(v===old){pickMode=false;renderElf();return}
+      const b=e.target.querySelector('button');b.disabled=true;m.className='msg';m.textContent='Checking the chit…';
+      try{await sync();
+        if(S.claimed.has(slug(v))){m.className='msg err';m.textContent=v+' has already been picked by another Santa. Check your chit again, or tell the Chief Elf.';b.disabled=false;return}
+        await put('claims/'+slug(v),{t:1});
+        await saveSecret(s=>{s.elf=v});
+        if(old&&slug(old)!==slug(v))try{await delFile('claims/'+slug(old))}catch(x){}
+        const cid=S.my?.clueId;if(cid&&get('clues/'+cid))try{await mutate('clues/'+cid,c=>{c.to=v;return c})}catch(x){}
+        pickMode=false;renderElf()}catch(err){m.className='msg err';m.textContent='Could not save. Try again.';b.disabled=false}};
+    return}
+  const gp=S.players[uidOf(S.assign.giftee)]||{};
+  el.innerHTML=`<div class="warm"><div class="note" style="margin:0">You are Secret Santa for</div><div class="big">${esc(S.assign.giftee)}${day()===0?' <button class="btn alt sm" id="chgPick">Change</button>':''}</div>${gp.wish?`<div class="note">Wishlist: ${esc(gp.wish)}</div>`:''}${gp.nope?`<div class="note">Please no: ${esc(gp.nope)}</div>`:''}${!gp.name?'<div class="note">They haven\'t joined yet, so no wishlist so far.</div>':''}</div>`;
+  const cp=$('#chgPick');if(cp)cp.onclick=()=>{pickMode=true;renderElf()};
+}
+function myClue(){const id=S.my?.clueId;return id&&S.clueFiles?.[id]?{...S.clueFiles[id],alias:S.alias?.alias}:null}
+function renderClues(){
+  const el=$('#clueBody');
+  if(!S.players[me]||!S.alias){el.innerHTML='<div class="empty">Join the game first.</div>';return}
+  const c=myClue()||{},d=day();
+  const kp=keepInputs(el);el.innerHTML=`<form id="clueForm">${[1,2,3].map(i=>{const k=LKEY[i],lk=clueLocked(i);return `<label for="cl${i}">${LEVEL[i]} clue · edit until 11:00 IST on Day ${i}, then it goes to your elf${lk?' 🔒':''}</label><textarea id="cl${i}" data-keep="cl${i}" maxlength="240" ${lk?'disabled':''} placeholder="${['','I have been at IBM longer than the coffee machine','I sit within 10 desks of you','We had lunch together last week'][i]}">${esc(c[k]||'')}</textarea>`}).join('')}${[1,2,3].some(i=>!clueLocked(i))?'<div class="row" style="margin-top:14px"><button class="btn">Save my clues</button></div>':''}<div class="msg" id="clMsg" role="status"></div></form>`;
+  restoreInputs(el,kp);
+  $('#clueForm').onsubmit=async e=>{e.preventDefault();const m=$('#clMsg'),data={alias:S.alias.alias,to:S.assign?.giftee||'',ts:Date.now()};
+    for(const i of [1,2,3]){const t=$('#cl'+i);data[LKEY[i]]=t.disabled?(c[LKEY[i]]||''):t.value.trim()}
+    try{const cid=S.my?.clueId;if(!cid)throw new Error('no id');await mutate('clues/'+cid,c=>({to:S.assign?.giftee||'',hard:data.hard,med:data.med,easy:data.easy}));el.querySelectorAll('[data-keep]').forEach(i=>delete i.dataset.dirty);m.className='msg';m.textContent='Clues saved. Sneaky!'}catch(x){m.className='msg err';m.textContent='Could not save. Try again.'}};
+}
+
+function keepInputs(el){const k={};el.querySelectorAll('[data-keep]').forEach(i=>{k[i.dataset.keep]=[i.value,document.activeElement===i,i.dataset.dirty]});return k}
+function restoreInputs(el,k){el.querySelectorAll('[data-keep]').forEach(i=>{const v=k[i.dataset.keep];if(v&&(v[2]||v[1])&&!i.disabled){i.value=v[0];i.dataset.dirty='1';if(v[1])i.focus()}i.addEventListener('input',()=>i.dataset.dirty='1')})}
+const proofTime=t=>Number.isFinite(t)&&t>0?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(t))+' IST':'Not recorded';
+function missionProofCard(d,scope){
+  const entry=S.mission?.['d'+d],draft=proofDraft[d]||{},id=scope+'Proof'+d,st=mstat(entry);
+  if(st){
+    return `<div class="proof-record"><div class="row"><b>Day ${d}</b><span class="tag">${esc(MS_LABEL[st]||st)}</span>${entry.reviewedAt?'<span class="note" style="margin:0">Reviewed by the Chief Elf</span>':''}</div><p class="proof-text"><b>Proof:</b> ${esc(entry.proof||'No proof recorded')}</p>${entry.witness?`<p class="note">Witness: ${esc(entry.witness)}</p>`:''}<p class="note">Submitted: ${esc(proofTime(entry.ts))}</p>${st==='none'||st==='ufm'?'<p class="note">Contact the Chief Elf if you believe this was a mistake.</p>':''}</div>`;
+  }
+  if(day()<d)return `<div class="proof-record"><b>Day ${d}</b><p class="note">🔒 Proof opens at 09:00 IST on Day ${d}.</p></div>`;
+  if(day()>d)return `<div class="proof-record"><b>Day ${d}</b><p class="note">Submission closed. No mission proof recorded.</p></div>`;
+  if(!missionOpen(d))return `<div class="proof-record"><b>Day ${d}</b><p class="note">🔒 Your mission and proof open at 09:00 IST.</p></div>`;
+  if(!kit(myName()).m[d-1])return '<div class="empty">Mission is being loaded. Proof submission will open when it is available.</div>';
+  const dis=proofBusy.has(d)?'disabled':'';
+  return `<form class="proof-form" data-proof-day="${d}"><h3>Day ${d} · Private proof note</h3><label for="${id}Status">How did it go?</label><select id="${id}Status" name="status" ${dis}><option value="full"${draft.status==='partial'?'':' selected'}>Fully completed (+${MFULL})</option><option value="partial"${draft.status==='partial'?' selected':''}>Partially completed (+${MPART})</option></select><label for="${id}">Quick proof for the Chief Elf (required)</label><textarea id="${id}" name="proof" required maxlength="1000" placeholder="Message link, channel or call time, or who witnessed it…" ${dis}>${esc(draft.proof||'')}</textarea><label for="${id}Witness">Who witnessed this? (Optional)</label><select id="${id}Witness" name="witness" ${dis}><option value="">No witness / prefer not to say</option>${opt(others(),draft.witness)}</select><p class="note">Only you and the Chief Elf see this. Marking an unperformed mission as done costs ${Math.abs(MUFM)} marks. No witness notification is sent.</p><div class="row" style="margin-top:12px"><button class="btn" type="submit" ${dis}>${proofBusy.has(d)?'Submitting…':'Submit mission'}</button></div><div class="msg err" role="status" data-proof-msg>${esc(proofErrors[d]||'')}</div></form>`;
+}
+function renderMyProof(){
+  const el=$('#myProofBody');
+  if(!S.players[me]){el.innerHTML='<div class="empty">Join the game first.</div>';return}
+  el.innerHTML='<div class="proof-history">'+[1,2,3].map(d=>missionProofCard(d,'me')).join('')+'</div>';
+  bindProofForms(el);
+}
+function redrawProof(d){renderMyProof();renderDay(d)}
+function bindProofForms(el){
+  el.querySelectorAll('form[data-proof-day]').forEach(f=>{
+    const d=+f.dataset.proofDay;
+    const sync=()=>{const v={proof:f.elements.proof.value,witness:f.elements.witness.value,status:f.elements.status.value};proofDraft[d]=v;delete proofErrors[d];document.querySelectorAll(`form[data-proof-day="${d}"]`).forEach(other=>{if(other!==f){other.elements.proof.value=v.proof;other.elements.witness.value=v.witness;other.elements.status.value=v.status}other.querySelector('[data-proof-msg]').textContent=''})};
+    f.elements.proof.addEventListener('input',sync);f.elements.witness.addEventListener('change',sync);f.elements.status.addEventListener('change',sync);
+    f.onsubmit=async e=>{
+      e.preventDefault();if(proofBusy.has(d))return;sync();
+      const proof=proofDraft[d].proof.trim(),witness=proofDraft[d].witness,status=proofDraft[d].status==='partial'?'partial':'full';
+      if(!proof){proofErrors[d]='A proof note is required. Whitespace does not count!';f.querySelector('[data-proof-msg]').textContent=proofErrors[d];return}
+      if(!GH.token||!me||!S.players[me]||!missionOpen(d)||!kit(myName()).m[d-1]||(witness&&!others().includes(witness))){proofErrors[d]='Submission is unavailable. Check the current game day and witness.';redrawProof(d);return}
+      proofBusy.add(d);redrawProof(d);
+      try{
+        const key='d'+d;if(day()!==d)throw new Error('This game day has closed.');
+        const record={done:true,status,proof,witness,ts:Date.now()};
+        await saveSecret(s=>{s.missions=s.missions||{};if(!mstat(s.missions[key]))s.missions[key]=record});
+        delete proofDraft[d];
+      }catch(err){proofErrors[d]='Could not submit proof. Check that the game day is open and try again.'}
+      finally{proofBusy.delete(d);redrawProof(d)}
+    };
+  });
+}
+function previewDay(d){
+  const ph=(t)=>`<div class="ph">🔒 ${t}</div>`;
+  const banner=`<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${LOCK.replace('<svg','<svg style="width:52px;height:52px;flex:none"')}<div><h2>Day ${d} is still under wraps</h2><p class="note" style="margin:4px 0 0">Here's what's coming. On Day ${d}, your mission opens at 09:00 IST, and answers and guesses are open from 11:00 to 14:00 IST. Every player gets a different random set.</p></div></div>`;
+  const mission=`<div class="card"><h2>Secret mission</h2><p class="sub">Opens 09:00 IST. Fully completed +${MFULL}, partially +${MPART}. Complete all three for a +${MBONUS} bonus.</p>${ph('Your Day '+d+' secret mission')}<div class="row" style="margin-top:12px"><button class="btn" disabled>Submit mission</button></div></div>`;
+  return banner+mission+puzzlePlaceholder(d,'Unlocks at 11:00 IST on Day '+d)+`<div class="card"><h2>Find your Santa</h2><p class="sub">The ${LEVEL[d].toLowerCase()} clue from your Santa arrives at 11:00 IST on Day ${d}. A correct guess earns ${ANS} mark, or ${FIRST} if you are the first to get it right that day.</p>${ph(LEVEL[d]+' clue from your Santa')}<label>Day ${d} guess</label><div class="row"><select disabled><option>Pick a suspect…</option></select><button class="btn" disabled>Lock it in</button></div></div>`;
+}
+function puzzlePlaceholder(d,why){
+  if(d>=3)return '';const n=d===1?5:3,emo=d===1;
+  return `<div class="card"><h2>${emo?'Emoji puzzles':'Riddles'}</h2><p class="sub">${n} ${emo?'emoji puzzles':'riddles'} just for you. ${why}. ${ANS} mark per correct answer, ${FIRST} if you are first, ${TRIES} tries each.</p><div class="pzs">${Array.from({length:n},(_,i)=>`<div class="pz"><div class="k">${emo?'Emoji puzzle':'Riddle'} ${i+1}</div><div class="qq${emo?' emo':''} ghostq">${emo?'❓❓❓':'Your riddle appears here'}</div><div class="row"><input disabled placeholder="Your answer" aria-label="Answer ${i+1}"><button class="btn alt" disabled>Go</button></div></div>`).join('')}</div></div>`;
+}
+function lockedDay(d){return `<div class="card locked">${LOCK}<h2>Day ${d} is still under wraps</h2><p class="note" style="margin:0">It unlocks when the Chief Elf starts Day ${d}.</p></div>`}
+function renderDay(d){
+  const el=$('#p-day'+d);
+  if(day()<d){el.innerHTML=previewDay(d);return}
+  if(!S.players[me]){el.innerHTML='<div class="card"><div class="empty">Join the game on the About Me tab first.</div></div>';return}
+  const k=kit(myName()),as=ansState(d),mtxt=k.m[d-1];
+  const mVisible=day()>d||missionOpen(d)||mstat(S.mission?.['d'+d]);
+  const mission=`<div class="card"><h2>Secret mission</h2><p class="sub">Keep it classified. Fully completed +${MFULL}, partially +${MPART}, submitted on Day ${d} only. Complete all three for a +${MBONUS} bonus.</p>${!mtxt?'<div class="empty">Missions are being loaded. Check back soon.</div>':mVisible?`<div class="mission">${esc(mtxt)}</div>${missionProofCard(d,'day')}`:'<div class="ph">🔒 Your mission opens at 09:00 IST</div>'}</div>`;
+  let puzzles='';
+  if(d<3){
+    if(as==='soon')puzzles=puzzlePlaceholder(d,'Unlocks at 11:00 IST today');
+    else{const list=d===1?k.e:k.r;
+      puzzles=`<div class="card"><h2>${d===1?'Emoji puzzles':'Riddles'}</h2><p class="sub">${d===1?'Decode each set of emojis into a movie or song title.':'Answer in a word or two.'} ${ANS} mark per correct answer, ${FIRST} if you are the first to crack that question. ${TRIES} tries each. ${as==='open'?(relaxed()?'Answers are open.':'Answers close at 14:00 IST.'):'The answer window has closed.'}</p>${list.length?`<div class="pzs">${list.map(p=>pzCard(p,d===1,as==='open')).join('')}</div>`:'<div class="empty">Puzzles are being loaded. Check back soon.</div>'}</div>`}}
+  const c=realClues().find(x=>x.to===myName());
+  const shown=[1,2,3].filter(i=>i<=d&&clueReleased(i)).map(i=>({i,t:c?.[LKEY[i]]}));
+  const cur=clueReleased(d)?shown[shown.length-1]:null,prev=cur?shown.slice(0,-1):shown;
+  const g=S.guess?.['d'+d]||'';
+  const guess=as==='open'?`<form id="gForm${d}"><label for="gSel${d}">Day ${d} guess · ${ANS} mark if right, ${FIRST} if you are first</label><div class="row"><select id="gSel${d}"><option value="">Pick a suspect…</option>${opt(others(),g)}</select><button class="btn">${g?'Change guess':'Lock it in'}</button></div><div class="msg" id="gMsg${d}" role="status"></div></form>`
+    :as==='soon'?'<p class="note">Guessing opens at 11:00 IST.</p>':`<p class="note">Your Day ${d} guess: <b>${g?esc(g):'none'}</b>. Guesses stay sealed until the Grand Reveal.</p>`;
+  const find=`<div class="card"><h2>Find your Santa</h2><p class="sub">Guess each day from 11:00 to 14:00 IST. Every correct daily guess earns ${ANS} mark, and the first correct guesser of the day earns ${FIRST}.</p>${cur?`<div class="warm"><div class="note" style="margin:0">${LEVEL[d]} clue from your Santa</div><div class="clueBig">${cur.t?esc(cur.t):'Your Santa hasn\'t written this clue.'}</div></div>`:`<div class="ph">🔒 Today's ${LEVEL[d].toLowerCase()} clue arrives at 11:00 IST</div>`}${prev.map(p=>`<div class="prev"><b>${LEVEL[p.i]} clue (Day ${p.i}):</b> ${p.t?esc(p.t):'not written'}</div>`).join('')}${guess}</div>`;
+  const kp=keepInputs(el);el.innerHTML=mission+puzzles+find;restoreInputs(el,kp);
+  bindProofForms(el);
+  el.querySelectorAll('form[data-pz]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const a=f.querySelector('input').value.trim();if(!a||ansState(d)!=='open')return;const id=f.dataset.pz;
+    f.querySelector('button').disabled=true;try{await savePlayer(p=>{p.pans=p.pans||{};const l=p.pans[id]||[];if(l.length>=TRIES)return false;p.pans[id]=[...l,{a,ts:Date.now()}];return p})}catch(x){f.querySelector('button').disabled=false}});
+  const gf=$('#gForm'+d);if(gf)gf.onsubmit=async e=>{e.preventDefault();const v=$('#gSel'+d).value,m=$('#gMsg'+d);if(!v)return;
+    if(ansState(d)!=='open'){m.className='msg err';m.textContent='The guessing window is closed.';return}
+    try{await saveSecret(s=>{s.guesses={...(s.guesses||{}),['d'+d]:v,['t'+d]:Date.now()}});m.className='msg';m.textContent='Guess sealed. Good luck, detective!'}catch(x){m.className='msg err';m.textContent='Could not save. Try again.'}};
+}
+function pzCard(p,emo,open){
+  const at=S.pans?.[p.key]||[],won=at.slice(0,TRIES).some(x=>isRight(x.a,p.keys)),left=TRIES-at.length;
+  let body;
+  if(won)body=`<span class="tag">✅ Cracked it! It's ${esc(p.show)}</span>`;
+  else if(left<=0||!open)body=`<div class="note" style="margin:0">${left<=0?'Out of tries.':'Window closed.'} The answer was <b>${esc(p.show)}</b>.</div>`;
+  else body=`<form class="row" data-pz="${esc(p.key)}"><input data-keep="${esc(p.key)}" maxlength="80" placeholder="Your answer" required aria-label="Your answer"><button class="btn alt">Go</button></form><div class="note" style="margin:0">${at.length?'❌ Not quite: '+esc(at[at.length-1].a)+' · ':''}${left} ${left===1?'try':'tries'} left</div>`;
+  return `<div class="pz${won?' ok':''}">${p.c?`<div class="k">${esc(p.c)}</div>`:''}<div class="qq${emo?' emo':''}">${esc(p.q)}</div>${body}</div>`;
+}
+
+const CUP={1:['#ffd76a','#e2a52a','#9a6a0c'],2:['#eef1f4','#b4bbc3','#6d757e'],3:['#f0b98a','#c98652','#7a4520']};
+function cup(n){const [l,m,d]=CUP[n];return `<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M24 14C6 14 4 44 30 50" fill="none" stroke="${d}" stroke-width="7" stroke-linecap="round"/><path d="M76 14c18 0 20 30-6 36" fill="none" stroke="${d}" stroke-width="7" stroke-linecap="round"/><path d="M22 8h56v22c0 22-12 34-28 34S22 52 22 30z" fill="${m}"/><path d="M30 12h10v18c0 14 4 24 10 28-14-2-20-14-20-28z" fill="${l}" opacity=".85"/><rect x="44" y="62" width="12" height="16" fill="${d}"/><path d="M30 78h40l4 14H26z" fill="${m}"/><rect x="22" y="92" width="56" height="12" rx="3" fill="${d}"/><text x="50" y="42" font-family="Fredoka" font-weight="700" font-size="22" fill="${d}" text-anchor="middle">${n}</text></svg>`}
+const ICON={
+ det:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#0f3d2e"/><circle cx="17" cy="17" r="8" fill="none" stroke="#f2b53c" stroke-width="3.5"/><path d="M23 23l8 8" stroke="#f2b53c" stroke-width="4" stroke-linecap="round"/></svg>',
+ san:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#c8102e"/><path d="M10 27c3-10 10-15 18-12l-2 12z" fill="#fff"/><circle cx="29" cy="12" r="4" fill="#fff"/><rect x="8" y="26" width="22" height="5" rx="2.5" fill="#fff"/></svg>',
+ pz:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#f2b53c"/><path d="M12 12h7v3a2.5 2.5 0 1 0 5 0v-3h4v16h-4v-3a2.5 2.5 0 1 0-5 0v3h-7z" fill="#fff"/></svg>',
+ ms:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#0f3d2e"/><circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="20" cy="20" r="5" fill="#c8102e"/></svg>'};
+function renderBoard(){
+  const b=[...S.board].sort((a,b)=>b.total-a.total||a.alias.localeCompare(b.alias)),my=S.alias?.alias,has=b.length&&b[0].total>0;
+  const top=[b[1],b[0],b[2]],cls=[2,1,3];
+  $('#podium').innerHTML=has?`<div class="podium">${top.map((r,i)=>{const n=cls[i];return r&&r.total>0?`<div class="pd p${n}${r.alias===my?' me':''}">${n===1?'<span class="crown">Champion</span>':''}${cup(n)}<div class="nm">${esc(r.alias)}</div><div class="pt">${r.total|0}</div><div class="step">${n}</div></div>`:`<div class="pd p${n} ghost">${cup(n)}<div class="nm">Up for grabs</div><div class="pt">–</div><div class="step">${n}</div></div>`}).join('')}</div>${badges(b)}`:'';
+  $('#lbBody').innerHTML=b.length?b.map((r,i)=>`<tr class="${r.alias===my?'me':''}"><td class="rk">${i+1}</td><td>${esc(r.alias)}${r.alias===my?' <span class="tag">You</span>':''}</td><td class="n">${r.det|0}</td><td class="n">${r.pz|0}</td><td class="n">${r.ms|0}</td><td class="n">${r.pen?r.pen:0}</td><td class="n tot">${r.total|0}</td></tr>`).join(''):'<tr><td colspan="7"><div class="empty">Scores appear once players join and the Chief Elf\'s desk is open.</div></td></tr>';
+  const r=S.reveal?.pairs,on=day()===4&&r;
+  $('#revealCard').hidden=!on;
+  if(on)$('#revealBody').innerHTML=r.map(p=>`<div class="rv"><span><b>${esc(p.santa)}</b><em>${esc(p.alias)}</em></span><span>🎁 →</span><span><b>${esc(p.giftee)}</b></span></div>`).join('');
+}
+function badges(b){
+  const best=k=>b.filter(r=>(r[k]|0)>0).sort((x,y)=>y[k]-x[k])[0];
+  const l=[['det',ICON.det,'Sherlock','Nobody has cracked their Santa yet'],['fast',ICON.san,'Speed demon','Most first-to-crack answers'],['pz',ICON.pz,'Puzzle pro','Puzzles start on Day 1'],['ms',ICON.ms,'Mission master','Missions start on Day 1']].map(([k,i,t,e])=>{const r=best(k);return [i,t,r?`${esc(r.alias)} · ${r[k]} ${k==='fast'?'firsts':'marks'}`:e]});
+  return `<div class="badges">${l.map(([i,t,s])=>`<div class="bd">${i}<div><b>${t}</b><small>${s}</small></div></div>`).join('')}</div>`;
+}
+function renderMissionAudit(){
+  if(!admin)return;
+  const el=$('#missionAudit'),rows=[];
+  for(const [uid,records] of Object.entries(S.all.missions))for(const d of [1,2,3]){const m=records?.['d'+d];if(mstat(m))rows.push({uid,d,m})}
+  rows.sort((a,b)=>(b.m.ts||0)-(a.m.ts||0));
+  if(!rows.length){el.innerHTML='<div class="empty">No mission submissions yet.</div>';return}
+  const B=[['full','Full +'+MFULL],['partial','Partial +'+MPART],['none','Not done 0'],['ufm','UFM '+MUFM]];
+  el.innerHTML=`<table class="lb audit-table"><thead><tr><th>Player name</th><th>Day</th><th>Mission</th><th>Proof note / witness</th><th>Submitted (IST)</th><th>Status</th></tr></thead><tbody>${rows.map(({uid,d,m},i)=>{const st=mstat(m),busy=auditBusy.has(uid+'|'+d);return `<tr><td>${esc(name(uid))}</td><td>${d}</td><td>${esc(kit(name(uid)).m[d-1]||'Mission not loaded')}</td><td>${m.proof&&String(m.proof).trim()?esc(m.proof):'<strong style="color:var(--red)">Missing proof</strong>'}${m.witness?'<br><b>Witness:</b> '+esc(m.witness):''}</td><td>${esc(proofTime(m.ts))}</td><td><span class="tag">${esc(MS_LABEL[st])}</span>${m.reviewedAt?'<div class="note">Reviewed '+esc(proofTime(m.reviewedAt))+'</div>':'<div class="note">Player\'s own claim</div>'}<div class="row" style="margin-top:6px">${B.filter(([s])=>s!==st).map(([s,l])=>`<button type="button" class="btn alt sm" data-ms="${i}|${s}" ${busy?'disabled':''}>${l}</button>`).join('')}</div></td></tr>`}).join('')}</tbody></table>`;
+  el.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{const [i,s]=b.dataset.ms.split('|'),r=rows[+i];
+    if((s==='none'||s==='ufm')&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to confirm';$('#auditMsg').className='msg err';$('#auditMsg').textContent='Set Day '+r.d+' mission for '+name(r.uid)+' to "'+MS_LABEL[s]+'"? Click again to confirm.';return}
+    setMissionStatus(r.uid,r.d,s)});
+}
+async function setMissionStatus(uid,d,st){
+  const lock=uid+'|'+d,msg=$('#auditMsg');
+  if(!admin||!GH.token||auditBusy.has(lock))return;
+  auditBusy.add(lock);renderMissionAudit();msg.className='msg';msg.textContent='Updating mission…';
+  try{
+    await sync();const key='d'+d,entry=S.all.missions[uid]?.[key];
+    if(!mstat(entry)){msg.textContent='That mission submission is missing.';return}
+    await mutateAdmin(x=>{const r=x.reviews;r[uid]=r[uid]||{};r[uid][key]={status:st,done:st==='full'||st==='partial',revoked:st==='none'||st==='ufm',reviewedAt:Date.now()}});
+    msg.textContent='Mission set to '+MS_LABEL[st]+'. Leader board recalculated.';
+  }catch(e){msg.className='msg err';msg.textContent='Could not update the mission. Try again.'}
+  finally{auditBusy.delete(lock);renderMissionAudit()}
+}
+function penTotal(u){return (S.all.penalties[u]?.items||[]).reduce((a,x)=>a+(+x.pts||0),0)}
+function renderPenalties(){
+  if(!admin)return;
+  const ids=Object.keys(S.players).sort((a,b)=>name(a).localeCompare(name(b))),sel=$('#penWho'),cur=sel.value;
+  sel.innerHTML='<option value="">Pick a player…</option>'+ids.map(u=>`<option value="${esc(u)}"${u===cur?' selected':''}>${esc(name(u))}</option>`).join('');
+  const rows=[];for(const [u,p] of Object.entries(S.all.penalties))(p?.items||[]).forEach((x,i)=>rows.push({u,i,x}));
+  rows.sort((a,b)=>(b.x.ts||0)-(a.x.ts||0));
+  $('#penList').innerHTML=rows.length?rows.map((r,k)=>`<div class="proof-record"><div class="row"><b>${esc(name(r.u))}</b><span class="tag">${r.x.pts} marks</span><span class="note" style="margin:0">${esc(proofTime(r.x.ts))}</span><button type="button" class="btn alt sm" data-penrm="${k}">Remove</button></div><div class="note">${esc(r.x.why||'No reason given')}</div></div>`).join(''):'<div class="note">No penalties so far.</div>';
+  $('#penList').querySelectorAll('[data-penrm]').forEach(b=>b.onclick=async()=>{const r=rows[+b.dataset.penrm];if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to remove';return}
+    const items=(S.all.penalties[r.u]?.items||[]).filter((_,i)=>i!==r.i);try{await mutateAdmin(x=>{x.penalties[r.u]={items}})}catch(e){$('#penMsg').className='msg err';$('#penMsg').textContent='Could not remove the penalty.'}});
+}
+async function addPenalty(u,pts,why){
+  await mutateAdmin(x=>{const it=[...(x.penalties[u]?.items||[]),{pts,why,ts:Date.now()}];x.penalties[u]={items:it}});
+}
+$('#penAdd').onclick=async()=>{const m=$('#penMsg'),u=$('#penWho').value,n=Math.round(+$('#penPts').value),why=$('#penWhy').value.trim();
+  if(!u||!(n>0)){m.className='msg err';m.textContent='Pick a player and a number of marks above 0.';return}
+  const b=$('#penAdd');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to deduct';m.className='msg err';m.textContent='Deduct '+n+' marks from '+name(u)+'? Click again to confirm.';return}
+  delete b.dataset.sure;b.textContent='Deduct marks';
+  try{await addPenalty(u,-n,why);m.className='msg';m.textContent=n+' marks deducted from '+name(u)+'.';$('#penWhy').value=''}catch(e){m.className='msg err';m.textContent='Could not save the penalty.'}};
+$('#penForfeit').onclick=async()=>{const m=$('#penMsg'),u=$('#penWho').value;if(!u){m.className='msg err';m.textContent='Pick a player first.';return}
+  await sync();const al=S.all.alias[u]?.alias,row=computeBoard().find(r=>r.alias===al),tot=row?row.total|0:0;
+  if(tot<=0){m.className='msg err';m.textContent=name(u)+' has no positive score to forfeit.';return}
+  const b=$('#penForfeit');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to forfeit';m.className='msg err';m.textContent='Wipe all '+tot+' marks '+name(u)+' has so far? Click again to confirm.';return}
+  delete b.dataset.sure;b.textContent='Forfeit score so far';
+  try{await addPenalty(u,-tot,'Forfeit: '+($('#penWhy').value.trim()||'score forfeited'));m.className='msg';m.textContent=name(u)+'\'s score so far has been forfeited.';$('#penWhy').value=''}catch(e){m.className='msg err';m.textContent='Could not save the forfeit.'}};
+function renderDesk(){
+  if(!admin)return;$('#elfDesk').hidden=false;
+  const d=day();
+  $('#dayBtns').innerHTML=['Sign-ups','Day 1','Day 2','Day 3','Reveal'].map((t,i)=>`<button class="btn alt${i===d?' cur':''}" data-day="${i}">${t}</button>`).join('');
+  $('#dayBtns').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(+b.dataset.day));
+  const ids=Object.keys(S.players),joined=new Set(ids.map(name));$('#pCount').textContent=ids.length+' of '+ROSTER.length;
+  $('#pList').innerHTML=ROSTER.map(n=>`<span style="${joined.has(n)?'':'opacity:.45'}">${joined.has(n)?'✓ ':''}${esc(n)}</span>`).join('');
+  const A=S.all.assign,cnt={};for(const id of ids){const g=A[id]?.giftee;if(g)cnt[g]=(cnt[g]||0)+1}
+  const none=ids.filter(id=>!A[id]?.giftee).map(name),dup=Object.keys(cnt).filter(g=>cnt[g]>1),orphan=ROSTER.filter(n=>!cnt[n]);
+  const noClue=ids.filter(id=>{const a=S.all.alias[id]?.alias,c=realClues().find(x=>x.alias===a);return !c||!c.hard||!c.med||!c.easy}).map(name);
+  const is=[];if(none.length)is.push('Not picked an elf yet: '+none.join(', '));if(dup.length)is.push('Picked by more than one Santa: '+dup.join(', '));
+  if(orphan.length&&ids.length===ROSTER.length)is.push('Nobody has picked: '+orphan.join(', '));if(noClue.length)is.push('Still need to write all 3 clues: '+noClue.join(', '));
+  $('#chitBox').textContent=ids.length?(is.length?is.join('. ')+'.':(ids.length===ROSTER.length?'All '+ROSTER.length+' players are linked and have written their clues. ✓':'No problems so far. Waiting for everyone to join.')):'Nobody has joined yet.';
+  const p=S.pool;$('#poolBox').textContent=p?`Loaded and sealed: ${p.e.length} emoji puzzles, ${p.r.length} riddles, ${p.m.length} missions. Each player gets their own random set. Puzzle answers stay hidden here; submitted missions are visible in the private audit log.`:'Not loaded yet.';
+  renderMissionAudit();renderPenalties();
+  $('#relaxBox').innerHTML=`<span class="tag">${relaxed()?'Relaxed: everything open':'Enforced: 09:00 mission, 11:00 clue deadline, 11:00–14:00 answers (IST)'}</span><button type="button" class="btn alt sm" id="relaxBtn">${relaxed()?'Enforce windows':'Relax windows'}</button>`;
+  $('#relaxBtn').onclick=async()=>{try{await mutate('admin/state',s=>{s.relax=!relaxed();return s})}catch(e){}};
+  if(document.activeElement!==$('#rulesIn')&&!$('#rulesIn').dataset.dirty)$('#rulesIn').value=S.rules||'';
+}
+$('#rulesIn').oninput=()=>{$('#rulesIn').dataset.dirty='1'};
+$('#rulesSave').onclick=async()=>{const m=$('#elfMsg');try{await put('admin/rules',{text:$('#rulesIn').value.trim()||DEFAULT_RULES,edition:RULES_EDITION});derive();delete $('#rulesIn').dataset.dirty;m.className='msg';m.textContent='Rules saved. Everyone sees them on the Rules tab.'}catch(e){m.className='msg err';m.textContent='Could not save the rules.'}};
+$('#scoreBtn').onclick=()=>sync().then(()=>{$('#elfMsg').className='msg';$('#elfMsg').textContent='Refreshed from GitHub.'});
+async function setDay(d){const m=$('#elfMsg');
+  if(d===4&&day()!==4&&!$('#dayBtns').dataset.sure){$('#dayBtns').dataset.sure='1';m.className='msg err';m.textContent='Press Reveal again to unmask every Santa for everyone.';return}
+  delete $('#dayBtns').dataset.sure;
+  try{await mutate('admin/state',s=>{s.day=d;return s});
+    m.className='msg';m.textContent='Stage set to '+STAGES[d].t+'.'}catch(e){m.className='msg err';m.textContent='Could not change the stage.'}}
+
+function computeBoard(){
+  const A=S.all.assign,AL=S.all.alias,G=S.all.guesses,santaOf={},pts={},slots={};
+  for(const [s,a] of Object.entries(A))if(S.players[s])santaOf[a.giftee]=s;
+  for(const [u,a] of Object.entries(AL))if(a?.alias&&S.players[u])pts[u]={det:0,pz:0,ms:0,pen:0,fast:0};
+  const okT=t=>relaxed()||(t>0&&istMin(t)>=WIN.answer[0]&&istMin(t)<WIN.answer[1]);
+  const hit=(slot,u,ts)=>(slots[slot]=slots[slot]||[]).push({u,ts});
+  for(const u of Object.keys(pts)){
+    const g=G[u]||{},s=santaOf[name(u)];
+    for(const i of [1,2,3])if(s&&day()>=i&&g['d'+i]===name(s)&&okT(g['t'+i]))hit('g'+i,u,g['t'+i]);
+    const k=kit(name(u)),pa=S.all.pans[u]||{};
+    const solve=(list,pre,need)=>{if(day()<need)return;list.forEach((p,j)=>{const x=(pa[p.key]||[]).slice(0,TRIES).find(x=>isRight(x.a,p.keys));if(x&&okT(x.ts))hit(pre+j,u,x.ts)})};
+    solve(k.e,'e',1);solve(k.r,'r',2);
+    const m=S.all.missions[u]||{};let full=0;
+    for(const i of [1,2,3]){const st=mstat(m['d'+i]);pts[u].ms+=MS_PTS[st]||0;if(st==='full')full++}
+    if(full===3)pts[u].ms+=MBONUS;
+    pts[u].pen=penTotal(u);
+  }
+  for(const [slot,arr] of Object.entries(slots)){arr.sort((a,b)=>a.ts-b.ts);arr.forEach((h,i)=>{const v=i===0?FIRST:ANS;if(slot[0]==='g')pts[h.u].det+=v;else pts[h.u].pz+=v;if(i===0)pts[h.u].fast++})}
+  return Object.entries(pts).map(([u,p])=>({alias:AL[u].alias,...p,total:p.det+p.pz+p.ms+p.pen}));
+}
+async function score(){await sync()}
+
+$('#jName').onchange=()=>{const id=slug($('#jName').value),back=!!get('players/'+id);
+  document.querySelectorAll('#joinForm .jx').forEach(x=>x.hidden=back);$('#joinBtn').textContent=back?'Log in':'Join the hunt';
+  $('#pinHint').textContent=back?'You already joined. Enter your PIN to log in on this device.':"You'll use it to log in on another device."};
+$('#joinForm').onsubmit=async e=>{e.preventDefault();const m=$('#joinMsg');
+  if(!GH.token){m.className='msg err';m.textContent='Enter the team key first.';return}
+  const nm=$('#jName').value,pin=$('#jPin').value.trim(),al=$('#jAlias').value.trim();if(!nm)return;
+  if(!/^\d{6}$/.test(pin)){m.className='msg err';m.textContent='Your PIN must be 6 digits.';return}
+  const id=slug(nm);$('#joinBtn').disabled=true;m.className='msg';m.textContent='Checking… (this takes a second)';
+  try{
+    await sync();const ex=get('players/'+id);
+    if(ex){const k=await stretch(pin+'|'+id,ex.salt);
+      if(ex.ver!==k.ver){m.className='msg err';m.textContent='That PIN does not match. Ask the Chief Elf if you forgot it.'}
+      else{me=id;KEY.self=k.raw;LS.set('cgz.me',id);LS.set('cgz.sk.'+id,k.raw);m.textContent='';derive()}}
+    else{
+      const st=get('admin/state');
+      if(!st?.pub){m.className='msg err';m.textContent='The Chief Elf has not finished setting up the game yet. Try again later.'}
+      else if(!al){m.className='msg err';m.textContent='Pick a pseudonym.'}
+      else if(S.aliasTaken.has(slug(al))){m.className='msg err';m.textContent='That pseudonym is taken. Try another!'}
+      else{const salt=ab2b(rnd(16)),k=await stretch(pin+'|'+id,salt),sec={...blankSecret(),alias:al};
+        await put('taken/'+slug(al),{t:1});
+        await put('players/'+id,{name:nm,salt,ver:k.ver,wish:$('#jWish').value.trim(),nope:$('#jNope').value.trim(),ts:Date.now(),self:await seal(k.raw,sec),adm:await sealFor(st.pub,sec)});
+        me=id;KEY.self=k.raw;LS.set('cgz.me',id);LS.set('cgz.sk.'+id,k.raw);m.textContent='';derive()}
+    }
+  }catch(err){me=LS.get('cgz.me');m.className='msg err';m.textContent=err.status===409||err.status===422?'Someone just joined as '+nm+'. If it was not you, tell the Chief Elf.':'Could not reach GitHub. Try again in a moment.'}
+  $('#joinBtn').disabled=false};
+$('#keyForm').onsubmit=e=>{e.preventDefault();const v=$('#keyIn').value.trim();if(!v)return;GH.token=v;LS.set('cgz.key',v);GH.err='';$('#keyMsg').className='msg';$('#keyMsg').textContent='Saved. Loading the game…';sync()};
+$('#adminForm').onsubmit=async e=>{e.preventDefault();const m=$('#adminMsg'),pw=$('#adminPass').value;if(!pw)return;
+  if(!GH.token){m.className='msg err';m.textContent='Enter the team key first.';return}
+  m.className='msg';m.textContent='Unlocking… (this takes a second)';
+  try{await sync();let st=get('admin/state')||{};
+    if(!st.pub){
+      if(pw.length<8){m.className='msg err';m.textContent='Choose a passphrase of at least 8 characters.';return}
+      const salt=ab2b(rnd(16)),k=await stretch(pw,salt),kp=await C.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+      const pub=await C.exportKey('jwk',kp.publicKey),priv=await seal(k.raw,await C.exportKey('jwk',kp.privateKey));
+      const ok=await mutate('admin/state',s=>{if(s.pub)return false;return {...s,pub,priv,salt,ver:k.ver}});
+      if(ok===false){m.className='msg err';m.textContent='Someone already set the passphrase.';return}
+      await put('admin/secret',{box:await seal(k.raw,{reviews:{},penalties:{}})});st=get('admin/state');
+    }
+    const k=await stretch(pw,st.salt);
+    if(k.ver!==st.ver){m.className='msg err';m.textContent='Wrong passphrase.';return}
+    const jwk=await open_(k.raw,st.priv);
+    KEY.adminRaw=k.raw;KEY.adminPriv=await C.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
+    SS.set('cgz.adm',JSON.stringify({raw:k.raw,jwk}));
+    $('#adminPass').value='';m.className='msg';m.textContent='Desk unlocked.';derive()}
+  catch(err){console.error(err);m.className='msg err';m.textContent='Could not unlock. Check your connection and try again.'}};
+$('#adminOut').onclick=()=>{SS.del('cgz.adm');KEY.adminRaw=null;KEY.adminPriv=null;admin=false;$('#elfDesk').hidden=true;derive()};
+(async()=>{try{const s=JSON.parse(SS.get('cgz.adm')||'null');if(s){KEY.adminRaw=s.raw;KEY.adminPriv=await C.importKey('jwk',s.jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);derive()}}catch(e){}})();
+
+function render(){renderStage();renderRules();renderMe();[1,2,3].forEach(renderDay);renderBoard();if(admin)renderDesk();else $('#elfDesk').hidden=true;$('#adminLbl').textContent=S.setup?'Chief Elf passphrase':'First time: choose the Chief Elf passphrase (8+ characters)';$('#elfLogin').hidden=admin;renderSync()}
+try{render()}catch(e){}
+let winKey='';setInterval(()=>{const k=[1,2,3].map(d=>ansState(d)+missionOpen(d)+clueLocked(d)+clueReleased(d)).join();if(k!==winKey){winKey=k;try{renderClues();renderMyProof();[1,2,3].forEach(renderDay)}catch(e){}}},20000);
+setInterval(()=>{if(document.visibilityState!=='hidden')sync()},CFG.poll);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+sync();
+}
+</script>
+</body>
+</html>
