@@ -331,6 +331,7 @@ async function mutate(k,fn){
   }
 }
 const savePlayer=fn=>mutate('players/'+me,fn);
+function errWhy(e){const s=e&&e.status;return s===401?'GitHub 401: the team key is wrong or expired':s===403?'GitHub 403: the team key cannot save. Check it has Contents: Read and write on cgz-data':s===404?'GitHub 404: repo or branch not found':s===409||s===422?'GitHub '+s+': someone saved at the same moment, try again':s?'GitHub '+s:(e&&e.name==='OperationError'?'browser encryption error':(e&&(e.message||e.name))||'unknown error')}
 // ---------- encryption ----------
 const C=crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
 const ab2b=b=>{const u=new Uint8Array(b);let x='';for(let i=0;i<u.length;i+=8192)x+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(x)};
@@ -757,7 +758,7 @@ $('#joinForm').onsubmit=async e=>{e.preventDefault();const m=$('#joinMsg');
         await put('players/'+id,{name:nm,salt,ver:k.ver,wish:$('#jWish').value.trim(),nope:$('#jNope').value.trim(),ts:Date.now(),self:await seal(k.raw,sec),adm:await sealFor(st.pub,sec)});
         me=id;KEY.self=k.raw;LS.set('cgz.me',id);LS.set('cgz.sk.'+id,k.raw);m.textContent='';derive()}
     }
-  }catch(err){me=LS.get('cgz.me');m.className='msg err';m.textContent=err.status===409||err.status===422?'Someone just joined as '+nm+'. If it was not you, tell the Chief Elf.':'Could not reach GitHub. Try again in a moment.'}
+  }catch(err){me=LS.get('cgz.me');m.className='msg err';m.textContent=err.status===409||err.status===422?'Someone just joined as '+nm+'. If it was not you, tell the Chief Elf.':'Could not save ('+errWhy(err)+').'}
   $('#joinBtn').disabled=false};
 $('#keyForm').onsubmit=e=>{e.preventDefault();const v=$('#keyIn').value.trim();if(!v)return;GH.token=v;LS.set('cgz.key',v);GH.err='';$('#keyMsg').className='msg';$('#keyMsg').textContent='Saved. Loading the game…';sync()};
 $('#adminForm').onsubmit=async e=>{e.preventDefault();const m=$('#adminMsg'),pw=$('#adminPass').value;if(!pw)return;
@@ -778,7 +779,7 @@ $('#adminForm').onsubmit=async e=>{e.preventDefault();const m=$('#adminMsg'),pw=
     KEY.adminRaw=k.raw;KEY.adminPriv=await C.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
     SS.set('cgz.adm',JSON.stringify({raw:k.raw,jwk}));
     $('#adminPass').value='';m.className='msg';m.textContent='Desk unlocked.';derive()}
-  catch(err){console.error(err);m.className='msg err';m.textContent='Could not unlock. Check your connection and try again.'}};
+  catch(err){console.error(err);m.className='msg err';m.textContent='Could not unlock ('+errWhy(err)+').'}};
 $('#adminOut').onclick=()=>{SS.del('cgz.adm');KEY.adminRaw=null;KEY.adminPriv=null;admin=false;$('#elfDesk').hidden=true;derive()};
 (async()=>{try{const s=JSON.parse(SS.get('cgz.adm')||'null');if(s){KEY.adminRaw=s.raw;KEY.adminPriv=await C.importKey('jwk',s.jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);derive()}}catch(e){}})();
 
