@@ -122,9 +122,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <section class="panel" id="p-me" hidden>
   <div class="card" id="joinCard">
     <h2 id="joinTitle">Join the game</h2>
-    <div class="card" id="keyCard" hidden style="border:2px dashed var(--gold);margin-bottom:18px"><h2>Enter the team key</h2><p class="sub">Your Chief Elf sent the team a link or a key. If you opened the link, you're already set. Otherwise paste the key here once and this device will remember it.</p><form id="keyForm" class="row"><input id="keyIn" autocomplete="off" placeholder="github_pat_…" required><button class="btn">Save key</button></form><div class="msg" id="keyMsg" role="status"></div></div>
+    <div class="card" id="keyCard" hidden style="border:2px dashed var(--gold);margin-bottom:18px"><h2>Enter the team key</h2><p class="sub">Your Chief Elf sent the team a link or a key. If you opened the link, you're already set. Otherwise paste the key here once and this device will remember it.</p><form autocomplete="off" id="keyForm" class="row"><input id="keyIn" autocomplete="off" placeholder="github_pat_…" required><button class="btn">Save key</button></form><div class="msg" id="keyMsg" role="status"></div></div>
     <p class="sub" id="joinSub">Your real name only helps your Santa know who to shop for. Everywhere else you play as your pseudonym, and nobody learns which pseudonym is yours until the Grand Reveal.</p>
-    <form id="joinForm">
+    <form autocomplete="off" id="joinForm">
       <div class="two" style="gap:0 24px">
         <div><label for="jName">Your name</label><select id="jName" required><option value="">Find your name…</option></select></div>
         <div><label for="jPin">Your 6-digit PIN</label><input id="jPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" placeholder="Pick one and remember it"><p class="note" id="pinHint" style="margin-top:4px">You'll use it to log in on another device.</p></div>
@@ -210,7 +210,7 @@ table.lb td.tot{font-family:Fredoka,sans-serif;font-weight:700;font-size:18px}
     <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Pseudonym</th><th class="n" title="Santa guesses">🔍 Guesses</th><th class="n" title="Puzzles">🧩 Puzzles</th><th class="n" title="Missions and bonus">🎯 Missions</th><th class="n" title="Penalties">⚠️ Penalties</th><th class="n">Total</th></tr></thead><tbody id="lbBody"></tbody></table></div>
     <p class="note">The Chief Elf's desk publishes scores automatically while it is open. <span id="boardTime"></span> <span id="syncInfo"></span></p>
   </div>
-  <details class="card" id="elfLogin"><summary style="cursor:pointer;font-weight:600">Chief Elf login</summary><form id="adminForm" style="margin-top:12px"><label for="adminPass" id="adminLbl">Chief Elf passphrase</label><div class="row"><input id="adminPass" type="password" autocomplete="off" required><button class="btn">Unlock</button></div><div class="msg" id="adminMsg" role="status"></div></form></details>
+  <details class="card" id="elfLogin"><summary style="cursor:pointer;font-weight:600">Chief Elf login</summary><form autocomplete="off" id="adminForm" style="margin-top:12px"><label for="adminPass" id="adminLbl">Chief Elf passphrase</label><div class="row"><input id="adminPass" type="password" autocomplete="off" required><button class="btn">Unlock</button></div><div class="msg" id="adminMsg" role="status"></div></form></details>
   <div class="card elf" id="elfDesk" hidden>
     <h2>Chief Elf's desk</h2>
     <p class="sub">Unlocked on this device. <button type="button" class="btn alt sm" id="adminOut">Lock the desk</button></p>
@@ -421,6 +421,9 @@ function renderSync(){
   if(!GH.token){$('#stTitle').textContent='Enter the team key to play';$('#stText').textContent='Open the link your Chief Elf sent, or paste the key on the About Me tab.';return}
   if(GH.err){const t={key:['That team key did not work','Ask your Chief Elf for a fresh link, then paste the key on the About Me tab.'],repo:['Game data not found','The Chief Elf needs to check the repository settings in the setup guide.'],limit:['Too many requests right now','GitHub asked us to slow down. The page will try again automatically in a minute.'],net:['Could not reach GitHub','Check your internet connection. The page will keep retrying.']}[GH.err];$('#stTitle').textContent=t[0];$('#stText').textContent=t[1]}
 }
+let clueFlash={};const flashes={};
+const fl=(k,t,err)=>{flashes[k]={t,err};const el=document.querySelector('[data-flash="'+k+'"]');if(el){el.className=err?'msg err':'msg';el.textContent=t}};
+const flHtml=k=>`<div class="${flashes[k]?.err?'msg err':'msg'}" role="status" data-flash="${k}">${esc(flashes[k]?.t||'')}</div>`;
 const proofDraft={},proofBusy=new Set(),proofErrors={},auditBusy=new Set();
 S.all.penalties={};
 const name=x=>S.players[x]?.name||x||'Someone';
@@ -507,10 +510,11 @@ function renderElf(){
         await saveSecret(s=>{s.elf=v});
         if(old&&slug(old)!==slug(v))try{await delFile('claims/'+slug(old))}catch(x){}
         const cid=S.my?.clueId;if(cid&&get('clues/'+cid))try{await mutate('clues/'+cid,c=>{c.to=v;return c})}catch(x){}
-        pickMode=false;renderElf()}catch(err){m.className='msg err';m.textContent='Could not save. Try again.';b.disabled=false}};
+        pickMode=false;fl('elf','✅ Elf saved at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST.');renderElf()}catch(err){m.className='msg err';m.textContent='Could not save ('+errWhy(err)+').';b.disabled=false}};
     return}
   const gp=S.players[uidOf(S.assign.giftee)]||{};
   el.innerHTML=`<div class="warm"><div class="note" style="margin:0">You are Secret Santa for</div><div class="big">${esc(S.assign.giftee)}${day()===0?' <button class="btn alt sm" id="chgPick">Change</button>':''}</div>${gp.wish?`<div class="note">Wishlist: ${esc(gp.wish)}</div>`:''}${gp.nope?`<div class="note">Please no: ${esc(gp.nope)}</div>`:''}${!gp.name?'<div class="note">They haven\'t joined yet, so no wishlist so far.</div>':''}</div>`;
+  el.insertAdjacentHTML('beforeend',flHtml('elf'));
   const cp=$('#chgPick');if(cp)cp.onclick=()=>{pickMode=true;renderElf()};
 }
 function myClue(){const id=S.my?.clueId;return id&&S.clueFiles?.[id]?{...S.clueFiles[id],alias:S.alias?.alias}:null}
@@ -518,11 +522,13 @@ function renderClues(){
   const el=$('#clueBody');
   if(!S.players[me]||!S.alias){el.innerHTML='<div class="empty">Join the game first.</div>';return}
   const c=myClue()||{},d=day();
-  const kp=keepInputs(el);el.innerHTML=`<form id="clueForm">${[1,2,3].map(i=>{const k=LKEY[i],lk=clueLocked(i);return `<label for="cl${i}">${LEVEL[i]} clue · edit until 11:00 IST on Day ${i}, then it goes to your elf${lk?' 🔒':''}</label><textarea id="cl${i}" data-keep="cl${i}" maxlength="240" ${lk?'disabled':''} placeholder="${['','I have been at IBM longer than the coffee machine','I sit within 10 desks of you','We had lunch together last week'][i]}">${esc(c[k]||'')}</textarea>`}).join('')}${[1,2,3].some(i=>!clueLocked(i))?'<div class="row" style="margin-top:14px"><button class="btn">Save my clues</button></div>':''}<div class="msg" id="clMsg" role="status"></div></form>`;
+  const kp=keepInputs(el);el.innerHTML=`<form id="clueForm">${[1,2,3].map(i=>{const k=LKEY[i],lk=clueLocked(i);return `<label for="cl${i}">${LEVEL[i]} clue · edit until 11:00 IST on Day ${i}, then it goes to your elf${lk?' 🔒':''}</label><textarea id="cl${i}" data-keep="cl${i}" maxlength="240" ${lk?'disabled':''} placeholder="${['','I have been at IBM longer than the coffee machine','I sit within 10 desks of you','We had lunch together last week'][i]}">${esc(c[k]||'')}</textarea>`}).join('')}${[1,2,3].some(i=>!clueLocked(i))?'<div class="row" style="margin-top:14px"><button class="btn">Save my clues</button></div>':''}<div class="${clueFlash.err?'msg err':'msg'}" id="clMsg" role="status">${esc(clueFlash.t||'')}</div></form>`;
   restoreInputs(el,kp);
-  $('#clueForm').onsubmit=async e=>{e.preventDefault();const m=$('#clMsg'),data={alias:S.alias.alias,to:S.assign?.giftee||'',ts:Date.now()};
+  $('#clueForm').onsubmit=async e=>{e.preventDefault();const m=$('#clMsg'),btn=e.target.querySelector('button'),data={alias:S.alias?.alias||'',to:S.assign?.giftee||'',ts:Date.now()};
+    const flash=(t,err)=>{clueFlash={t,err};const mm=$('#clMsg');if(mm){mm.className=err?'msg err':'msg';mm.textContent=t}};
+    if(btn)btn.disabled=true;flash('Saving your clues…');
     for(const i of [1,2,3]){const t=$('#cl'+i);data[LKEY[i]]=t.disabled?(c[LKEY[i]]||''):t.value.trim()}
-    try{const cid=S.my?.clueId;if(!cid)throw new Error('no id');await mutate('clues/'+cid,c=>({to:S.assign?.giftee||'',hard:data.hard,med:data.med,easy:data.easy}));el.querySelectorAll('[data-keep]').forEach(i=>delete i.dataset.dirty);m.className='msg';m.textContent='Clues saved. Sneaky!'}catch(x){m.className='msg err';m.textContent='Could not save. Try again.'}};
+    try{const cid=S.my?.clueId;if(!cid)throw new Error('no id');await mutate('clues/'+cid,c=>({to:S.assign?.giftee||'',hard:data.hard,med:data.med,easy:data.easy}));el.querySelectorAll('[data-keep]').forEach(i=>delete i.dataset.dirty);flash('✅ Clues saved at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST. Sneaky!')}catch(x){flash('Could not save ('+errWhy(x)+').',true)}finally{const b=$('#clueForm button');if(b)b.disabled=false}};
 }
 
 function keepInputs(el){const k={};el.querySelectorAll('[data-keep]').forEach(i=>{k[i.dataset.keep]=[i.value,document.activeElement===i,i.dataset.dirty]});return k}
@@ -531,7 +537,7 @@ const proofTime=t=>Number.isFinite(t)&&t>0?new Intl.DateTimeFormat('en-IN',{time
 function missionProofCard(d,scope){
   const entry=S.mission?.['d'+d],draft=proofDraft[d]||{},id=scope+'Proof'+d,st=mstat(entry);
   if(st){
-    return `<div class="proof-record"><div class="row"><b>Day ${d}</b><span class="tag">${esc(MS_LABEL[st]||st)}</span>${entry.reviewedAt?'<span class="note" style="margin:0">Reviewed by the Chief Elf</span>':''}</div><p class="proof-text"><b>Proof:</b> ${esc(entry.proof||'No proof recorded')}</p>${entry.witness?`<p class="note">Witness: ${esc(entry.witness)}</p>`:''}<p class="note">Submitted: ${esc(proofTime(entry.ts))}</p>${st==='none'||st==='ufm'?'<p class="note">Contact the Chief Elf if you believe this was a mistake.</p>':''}</div>`;
+    return `<div class="proof-record"><div class="row"><b>Day ${d}</b><span class="tag">${esc(MS_LABEL[st]||st)}</span>${entry.reviewedAt?'<span class="note" style="margin:0">Reviewed by the Chief Elf</span>':''}</div><p class="proof-text"><b>Proof:</b> ${esc(entry.proof||'No proof recorded')}</p>${entry.witness?`<p class="note">Witness: ${esc(entry.witness)}</p>`:''}<p class="msg" style="margin-top:6px">✅ Saved: ${esc(proofTime(entry.ts))}. Only you and the Chief Elf can read this.</p>${st==='none'||st==='ufm'?'<p class="note">Contact the Chief Elf if you believe this was a mistake.</p>':''}</div>`;
   }
   if(day()<d)return `<div class="proof-record"><b>Day ${d}</b><p class="note">🔒 Proof opens at 09:00 IST on Day ${d}.</p></div>`;
   if(day()>d)return `<div class="proof-record"><b>Day ${d}</b><p class="note">Submission closed. No mission proof recorded.</p></div>`;
@@ -563,7 +569,7 @@ function bindProofForms(el){
         const record={done:true,status,proof,witness,ts:Date.now()};
         await saveSecret(s=>{s.missions=s.missions||{};if(!mstat(s.missions[key]))s.missions[key]=record});
         delete proofDraft[d];
-      }catch(err){proofErrors[d]='Could not submit proof. Check that the game day is open and try again.'}
+      }catch(err){proofErrors[d]='Could not submit proof ('+errWhy(err)+').'}
       finally{proofBusy.delete(d);redrawProof(d)}
     };
   });
@@ -595,23 +601,24 @@ function renderDay(d){
   const shown=[1,2,3].filter(i=>i<=d&&clueReleased(i)).map(i=>({i,t:c?.[LKEY[i]]}));
   const cur=clueReleased(d)?shown[shown.length-1]:null,prev=cur?shown.slice(0,-1):shown;
   const g=S.guess?.['d'+d]||'';
-  const guess=as==='open'?`<form id="gForm${d}"><label for="gSel${d}">Day ${d} guess · ${ANS} mark if right, ${FIRST} if you are first</label><div class="row"><select id="gSel${d}"><option value="">Pick a suspect…</option>${opt(others(),g)}</select><button class="btn">${g?'Change guess':'Lock it in'}</button></div><div class="msg" id="gMsg${d}" role="status"></div></form>`
+  const guess=as==='open'?`<form id="gForm${d}"><label for="gSel${d}">Day ${d} guess · ${ANS} mark if right, ${FIRST} if you are first</label><div class="row"><select id="gSel${d}"><option value="">Pick a suspect…</option>${opt(others(),g)}</select><button class="btn">${g?'Change guess':'Lock it in'}</button></div>${flHtml('g'+d)}</form>`
     :as==='soon'?'<p class="note">Guessing opens at 11:00 IST.</p>':`<p class="note">Your Day ${d} guess: <b>${g?esc(g):'none'}</b>. Guesses stay sealed until the Grand Reveal.</p>`;
   const find=`<div class="card"><h2>Find your Santa</h2><p class="sub">Guess each day from 11:00 to 14:00 IST. Every correct daily guess earns ${ANS} mark, and the first correct guesser of the day earns ${FIRST}.</p>${cur?`<div class="warm"><div class="note" style="margin:0">${LEVEL[d]} clue from your Santa</div><div class="clueBig">${cur.t?esc(cur.t):'Your Santa hasn\'t written this clue.'}</div></div>`:`<div class="ph">🔒 Today's ${LEVEL[d].toLowerCase()} clue arrives at 11:00 IST</div>`}${prev.map(p=>`<div class="prev"><b>${LEVEL[p.i]} clue (Day ${p.i}):</b> ${p.t?esc(p.t):'not written'}</div>`).join('')}${guess}</div>`;
   const kp=keepInputs(el);el.innerHTML=mission+puzzles+find;restoreInputs(el,kp);
   bindProofForms(el);
   el.querySelectorAll('form[data-pz]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const a=f.querySelector('input').value.trim();if(!a||ansState(d)!=='open')return;const id=f.dataset.pz;
-    f.querySelector('button').disabled=true;try{await savePlayer(p=>{p.pans=p.pans||{};const l=p.pans[id]||[];if(l.length>=TRIES)return false;p.pans[id]=[...l,{a,ts:Date.now()}];return p})}catch(x){f.querySelector('button').disabled=false}});
-  const gf=$('#gForm'+d);if(gf)gf.onsubmit=async e=>{e.preventDefault();const v=$('#gSel'+d).value,m=$('#gMsg'+d);if(!v)return;
-    if(ansState(d)!=='open'){m.className='msg err';m.textContent='The guessing window is closed.';return}
-    try{await saveSecret(s=>{s.guesses={...(s.guesses||{}),['d'+d]:v,['t'+d]:Date.now()}});m.className='msg';m.textContent='Guess sealed. Good luck, detective!'}catch(x){m.className='msg err';m.textContent='Could not save. Try again.'}};
+    f.querySelector('button').disabled=true;fl('p'+id,'Checking…');try{await savePlayer(p=>{p.pans=p.pans||{};const l=p.pans[id]||[];if(l.length>=TRIES)return false;p.pans[id]=[...l,{a,ts:Date.now()}];return p});fl('p'+id,'')}catch(x){fl('p'+id,'Could not save ('+errWhy(x)+').',true);const bb=document.querySelector('form[data-pz="'+id+'"] button');if(bb)bb.disabled=false}});
+  const gf=$('#gForm'+d);if(gf)gf.onsubmit=async e=>{e.preventDefault();const v=$('#gSel'+d).value,b=gf.querySelector('button');if(!v){fl('g'+d,'Pick a suspect first.',true);return}
+    if(ansState(d)!=='open'){fl('g'+d,'The guessing window is closed.',true);return}
+    b.disabled=true;fl('g'+d,'Saving your guess…');
+    try{await saveSecret(s=>{s.guesses={...(s.guesses||{}),['d'+d]:v,['t'+d]:Date.now()}});fl('g'+d,'✅ Guess sealed at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST'+'. Good luck, detective!')}catch(x){fl('g'+d,'Could not save ('+errWhy(x)+').',true)}finally{const bb=$('#gForm'+d+' button');if(bb)bb.disabled=false}};
 }
 function pzCard(p,emo,open){
   const at=S.pans?.[p.key]||[],won=at.slice(0,TRIES).some(x=>isRight(x.a,p.keys)),left=TRIES-at.length;
   let body;
   if(won)body=`<span class="tag">✅ Cracked it! It's ${esc(p.show)}</span>`;
   else if(left<=0||!open)body=`<div class="note" style="margin:0">${left<=0?'Out of tries.':'Window closed.'} The answer was <b>${esc(p.show)}</b>.</div>`;
-  else body=`<form class="row" data-pz="${esc(p.key)}"><input data-keep="${esc(p.key)}" maxlength="80" placeholder="Your answer" required aria-label="Your answer"><button class="btn alt">Go</button></form><div class="note" style="margin:0">${at.length?'❌ Not quite: '+esc(at[at.length-1].a)+' · ':''}${left} ${left===1?'try':'tries'} left</div>`;
+  else body=`<form class="row" data-pz="${esc(p.key)}"><input data-keep="${esc(p.key)}" maxlength="80" placeholder="Your answer" required aria-label="Your answer"><button class="btn alt">Go</button></form><div class="note" style="margin:0">${at.length?'❌ Not quite: '+esc(at[at.length-1].a)+' · ':''}${left} ${left===1?'try':'tries'} left</div>${flHtml('p'+p.key)}`;
   return `<div class="pz${won?' ok':''}">${p.c?`<div class="k">${esc(p.c)}</div>`:''}<div class="qq${emo?' emo':''}">${esc(p.q)}</div>${body}</div>`;
 }
 
@@ -657,7 +664,7 @@ async function setMissionStatus(uid,d,st){
     if(!mstat(entry)){msg.textContent='That mission submission is missing.';return}
     await mutateAdmin(x=>{const r=x.reviews;r[uid]=r[uid]||{};r[uid][key]={status:st,done:st==='full'||st==='partial',revoked:st==='none'||st==='ufm',reviewedAt:Date.now()}});
     msg.textContent='Mission set to '+MS_LABEL[st]+'. Leader board recalculated.';
-  }catch(e){msg.className='msg err';msg.textContent='Could not update the mission. Try again.'}
+  }catch(e){msg.className='msg err';msg.textContent='Could not update the mission ('+errWhy(e)+').'}
   finally{auditBusy.delete(lock);renderMissionAudit()}
 }
 function penTotal(u){return (S.all.penalties[u]?.items||[]).reduce((a,x)=>a+(+x.pts||0),0)}
@@ -669,7 +676,7 @@ function renderPenalties(){
   rows.sort((a,b)=>(b.x.ts||0)-(a.x.ts||0));
   $('#penList').innerHTML=rows.length?rows.map((r,k)=>`<div class="proof-record"><div class="row"><b>${esc(name(r.u))}</b><span class="tag">${r.x.pts} marks</span><span class="note" style="margin:0">${esc(proofTime(r.x.ts))}</span><button type="button" class="btn alt sm" data-penrm="${k}">Remove</button></div><div class="note">${esc(r.x.why||'No reason given')}</div></div>`).join(''):'<div class="note">No penalties so far.</div>';
   $('#penList').querySelectorAll('[data-penrm]').forEach(b=>b.onclick=async()=>{const r=rows[+b.dataset.penrm];if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to remove';return}
-    const items=(S.all.penalties[r.u]?.items||[]).filter((_,i)=>i!==r.i);try{await mutateAdmin(x=>{x.penalties[r.u]={items}})}catch(e){$('#penMsg').className='msg err';$('#penMsg').textContent='Could not remove the penalty.'}});
+    const items=(S.all.penalties[r.u]?.items||[]).filter((_,i)=>i!==r.i);try{await mutateAdmin(x=>{x.penalties[r.u]={items}})}catch(e){$('#penMsg').className='msg err';$('#penMsg').textContent='Could not remove the penalty ('+errWhy(e)+').'}});
 }
 async function addPenalty(u,pts,why){
   await mutateAdmin(x=>{const it=[...(x.penalties[u]?.items||[]),{pts,why,ts:Date.now()}];x.penalties[u]={items:it}});
@@ -678,13 +685,13 @@ $('#penAdd').onclick=async()=>{const m=$('#penMsg'),u=$('#penWho').value,n=Math.
   if(!u||!(n>0)){m.className='msg err';m.textContent='Pick a player and a number of marks above 0.';return}
   const b=$('#penAdd');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to deduct';m.className='msg err';m.textContent='Deduct '+n+' marks from '+name(u)+'? Click again to confirm.';return}
   delete b.dataset.sure;b.textContent='Deduct marks';
-  try{await addPenalty(u,-n,why);m.className='msg';m.textContent=n+' marks deducted from '+name(u)+'.';$('#penWhy').value=''}catch(e){m.className='msg err';m.textContent='Could not save the penalty.'}};
+  try{await addPenalty(u,-n,why);m.className='msg';m.textContent=n+' marks deducted from '+name(u)+'.';$('#penWhy').value=''}catch(e){m.className='msg err';m.textContent='Could not save the penalty ('+errWhy(e)+').'}};
 $('#penForfeit').onclick=async()=>{const m=$('#penMsg'),u=$('#penWho').value;if(!u){m.className='msg err';m.textContent='Pick a player first.';return}
   await sync();const al=S.all.alias[u]?.alias,row=computeBoard().find(r=>r.alias===al),tot=row?row.total|0:0;
   if(tot<=0){m.className='msg err';m.textContent=name(u)+' has no positive score to forfeit.';return}
   const b=$('#penForfeit');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to forfeit';m.className='msg err';m.textContent='Wipe all '+tot+' marks '+name(u)+' has so far? Click again to confirm.';return}
   delete b.dataset.sure;b.textContent='Forfeit score so far';
-  try{await addPenalty(u,-tot,'Forfeit: '+($('#penWhy').value.trim()||'score forfeited'));m.className='msg';m.textContent=name(u)+'\'s score so far has been forfeited.';$('#penWhy').value=''}catch(e){m.className='msg err';m.textContent='Could not save the forfeit.'}};
+  try{await addPenalty(u,-tot,'Forfeit: '+($('#penWhy').value.trim()||'score forfeited'));m.className='msg';m.textContent=name(u)+'\'s score so far has been forfeited.';$('#penWhy').value=''}catch(e){m.className='msg err';m.textContent='Could not save the forfeit ('+errWhy(e)+').'}};
 function renderDesk(){
   if(!admin)return;$('#elfDesk').hidden=false;
   const d=day();
@@ -701,17 +708,18 @@ function renderDesk(){
   const p=S.pool;$('#poolBox').textContent=p?`Loaded and sealed: ${p.e.length} emoji puzzles, ${p.r.length} riddles, ${p.m.length} missions. Each player gets their own random set. Puzzle answers stay hidden here; submitted missions are visible in the private audit log.`:'Not loaded yet.';
   renderMissionAudit();renderPenalties();
   $('#relaxBox').innerHTML=`<span class="tag">${relaxed()?'Relaxed: everything open':'Enforced: 09:00 mission, 11:00 clue deadline, 11:00–14:00 answers (IST)'}</span><button type="button" class="btn alt sm" id="relaxBtn">${relaxed()?'Enforce windows':'Relax windows'}</button>`;
-  $('#relaxBtn').onclick=async()=>{try{await mutate('admin/state',s=>{s.relax=!relaxed();return s})}catch(e){}};
+  $('#relaxBtn').onclick=async()=>{const m=$('#elfMsg'),b=$('#relaxBtn');b.disabled=true;m.className='msg';m.textContent='Saving…';try{const to=!relaxed();await mutate('admin/state',s=>{s.relax=to;return s});m.textContent=to?'✅ Time windows relaxed: everything is open.':'✅ Time windows enforced again.'}catch(e){m.className='msg err';m.textContent='Could not save ('+errWhy(e)+').'}};
   if(document.activeElement!==$('#rulesIn')&&!$('#rulesIn').dataset.dirty)$('#rulesIn').value=S.rules||'';
 }
 $('#rulesIn').oninput=()=>{$('#rulesIn').dataset.dirty='1'};
-$('#rulesSave').onclick=async()=>{const m=$('#elfMsg');try{await put('admin/rules',{text:$('#rulesIn').value.trim()||DEFAULT_RULES,edition:RULES_EDITION});derive();delete $('#rulesIn').dataset.dirty;m.className='msg';m.textContent='Rules saved. Everyone sees them on the Rules tab.'}catch(e){m.className='msg err';m.textContent='Could not save the rules.'}};
+$('#rulesSave').onclick=async()=>{const m=$('#elfMsg');m.className='msg';m.textContent='Saving the rules…';try{await put('admin/rules',{text:$('#rulesIn').value.trim()||DEFAULT_RULES,edition:RULES_EDITION});derive();delete $('#rulesIn').dataset.dirty;m.className='msg';m.textContent='Rules saved. Everyone sees them on the Rules tab.'}catch(e){m.className='msg err';m.textContent='Could not save the rules ('+errWhy(e)+').'}};
 $('#scoreBtn').onclick=()=>sync().then(()=>{$('#elfMsg').className='msg';$('#elfMsg').textContent='Refreshed from GitHub.'});
 async function setDay(d){const m=$('#elfMsg');
   if(d===4&&day()!==4&&!$('#dayBtns').dataset.sure){$('#dayBtns').dataset.sure='1';m.className='msg err';m.textContent='Press Reveal again to unmask every Santa for everyone.';return}
   delete $('#dayBtns').dataset.sure;
+  m.className='msg';m.textContent='Saving…';
   try{await mutate('admin/state',s=>{s.day=d;return s});
-    m.className='msg';m.textContent='Stage set to '+STAGES[d].t+'.'}catch(e){m.className='msg err';m.textContent='Could not change the stage.'}}
+    m.className='msg';m.textContent='Stage set to '+STAGES[d].t+'.'}catch(e){m.className='msg err';m.textContent='Could not change the stage ('+errWhy(e)+').'}}
 
 function computeBoard(){
   const A=S.all.assign,AL=S.all.alias,G=S.all.guesses,santaOf={},pts={},slots={};
@@ -784,6 +792,15 @@ $('#adminOut').onclick=()=>{SS.del('cgz.adm');KEY.adminRaw=null;KEY.adminPriv=nu
 (async()=>{try{const s=JSON.parse(SS.get('cgz.adm')||'null');if(s){KEY.adminRaw=s.raw;KEY.adminPriv=await C.importKey('jwk',s.jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);derive()}}catch(e){}})();
 
 function render(){renderStage();renderRules();renderMe();[1,2,3].forEach(renderDay);renderBoard();if(admin)renderDesk();else $('#elfDesk').hidden=true;$('#adminLbl').textContent=S.setup?'Chief Elf passphrase':'First time: choose the Chief Elf passphrase (8+ characters)';$('#elfLogin').hidden=admin;renderSync()}
+function wipeInputs(){
+  document.querySelectorAll('form').forEach(f=>{f.setAttribute('autocomplete','off');try{f.reset()}catch(e){}});
+  ['#jPin','#jAlias','#jWish','#jNope','#keyIn','#adminPass','#penWhy'].forEach(s=>{const x=$(s);if(x)x.value=''});
+  const jn=$('#jName');if(jn)jn.value='';
+  document.querySelectorAll('input,textarea').forEach(x=>{x.setAttribute('autocomplete','off');delete x.dataset.dirty});
+  for(const k of Object.keys(proofDraft))delete proofDraft[k];clueFlash={};
+}
+wipeInputs();
+addEventListener('pageshow',e=>{if(e.persisted){wipeInputs();try{render()}catch(x){}}});
 try{render()}catch(e){}
 let winKey='';setInterval(()=>{const k=[1,2,3].map(d=>ansState(d)+missionOpen(d)+clueLocked(d)+clueReleased(d)).join();if(k!==winKey){winKey=k;try{renderClues();renderMyProof();[1,2,3].forEach(renderDay)}catch(e){}}},20000);
 setInterval(()=>{if(document.visibilityState!=='hidden')sync()},CFG.poll);
