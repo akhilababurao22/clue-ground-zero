@@ -285,7 +285,9 @@ let me=null,admin=false,pickMode=false,tab='me';
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const SS={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
 const GH={token:LS.get('cgz.key'),tree:{},blobs:{},ready:false,p:null,err:'',last:0};
-(()=>{const m=/[#&]key=([^&]+)/.exec(location.hash);if(m){GH.token=decodeURIComponent(m[1]).trim();LS.set('cgz.key',GH.token);history.replaceState(null,'',location.pathname+location.search+'#me')}})();
+function grabKey(){const m=/[#&]key=([^&]+)/.exec(location.hash);if(m){GH.token=decodeURIComponent(m[1]).trim();LS.set('cgz.key',GH.token);GH.err='';history.replaceState(null,'',location.pathname+location.search+'#me');return true}return false}
+grabKey();
+addEventListener('hashchange',()=>{if(grabKey()){try{showTab()}catch(e){}sync()}});
 me=LS.get('cgz.me');
 const b64e=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(x)};
 const b64d=s=>{const x=atob(String(s).replace(/\s/g,''));const u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return new TextDecoder().decode(u)};
