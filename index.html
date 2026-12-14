@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;font-size:16px}
 <header class="hero band"><div class="wrap">
   <div>
     <h1>Clue Ground Zero</h1>
-    <p>Seventeen elves, three days, one question: who is your Secret Santa? Play under a pseudonym, solve your puzzles, finish your secret missions and race up the leaderboard, from your desk or from home.</p>
+    <p>Eighteen elves, three days, one question: who is your Secret Santa? Play under a pseudonym, solve your puzzles, finish your secret missions and race up the leaderboard, from your desk or from home.</p>
   </div>
   <svg viewBox="0 0 320 240" aria-hidden="true">
     <ellipse cx="150" cy="222" rx="110" ry="12" fill="rgba(0,0,0,.18)"/>
@@ -248,7 +248,10 @@ table.lb td.tot{font-family:Fredoka,sans-serif;font-weight:700;font-size:18px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'elf';
-const ROSTER=['Raghvender','Raghuveer','Deeksha','Charles','Avinash','Varun','Vineet','Pabitra','Amit','Vaishali','Akhila','Sandhya','Arvind','Mansoor','Shrirang','Gireesh','Vishal'].sort((a,b)=>a.localeCompare(b));
+const BASE17=['Raghvender','Raghuveer','Deeksha','Charles','Avinash','Varun','Vineet','Pabitra','Amit','Vaishali','Akhila','Sandhya','Arvind','Mansoor','Shrirang','Gireesh','Vishal'].sort((a,b)=>a.localeCompare(b));
+const LATE=['BhavyaShree'];
+const KIT_ORDER=[...BASE17,...LATE]; // puzzle/mission assignment order: never reorder, only append
+const ROSTER=[...KIT_ORDER].sort((a,b)=>a.localeCompare(b));
 const STAGES=[
  {t:'Sign-ups are open',d:'Join, pick your elf and write your 3 mystery clues on the About Me tab.'},
  {t:'Day 1 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 12:00. Puzzles and guesses open 12:00 to 15:00 IST.'},
@@ -444,7 +447,7 @@ const LOCK='<svg viewBox="0 0 72 72" aria-hidden="true"><rect x="14" y="30" widt
 
 const cache={};
 function kit(n){
-  const p=S.pool,i=ROSTER.indexOf(n);if(!p||i<0)return {e:[],r:[],m:[]};
+  const p=S.pool,i=KIT_ORDER.indexOf(n);if(!p||i<0)return {e:[],r:[],m:[]};
   const ck=n+'|'+p.v;if(cache[ck])return cache[ck];
   const mk=(arr,perm,k,j,pre)=>{const idx=perm[k*i+j],it=arr[idx];return it?{key:pre+idx,c:it.c?dec(it.c,p.s):'',q:dec(it.q,p.s),keys:it.a.map(x=>normA(dec(x,p.s))).filter(Boolean),show:dec(it.a[0],p.s)}:null};
   const r={e:[0,1,2,3,4].map(j=>mk(p.e,p.pe,5,j,'e')).filter(Boolean),r:[0,1,2].map(j=>mk(p.r,p.pr,3,j,'r')).filter(Boolean),m:[0,1,2].map(j=>{const it=p.m[p.pm[3*i+j]];return it?dec(it,p.s):''})};
