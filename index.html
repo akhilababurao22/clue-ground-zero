@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clue Ground Zero</title>
 <meta name="description" content="A team Secret Santa game portal with tabs for rules, your profile, three game days and a leaderboard. Players join under pseudonyms, pick their elf, write three clues about themselves, solve personal emoji and riddle puzzles, complete secret missions and guess their Secret Santa. Festive red and pine design with trophy podium, like an office mystery party game.">
@@ -255,7 +256,7 @@ const KIT_ORDER=[...BASE17,...LATE]; // puzzle/mission assignment order: never r
 const ROSTER=[...KIT_ORDER].sort((a,b)=>a.localeCompare(b));
 const STAGES=[
  {t:'Sign-ups are open',d:'Join, pick your elf and write your 3 mystery clues on the About Me tab.'},
- {t:'Day 1 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 12:00. Puzzles and guesses open 12:00 to 15:00 IST.'},
+ {t:'Day 1 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 12:00. Puzzles and guesses open 12:00 to 20:00 IST (extended).'},
  {t:'Day 2 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 12:00. Riddles and guesses open 12:00 to 15:00 IST.'},
  {t:'Day 3 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 12:00. Final guess opens 12:00 to 15:00 IST.'},
  {t:'The Grand Reveal',d:'Masks off! See who was Santa for whom on the Leader Board tab.'}];
@@ -266,7 +267,11 @@ const istMin=t=>{const x=new Date((t??Date.now())+19800000);return x.getUTCHours
 const hm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const relaxed=()=>!!S.game.relax;
 const inWin=(w,t)=>relaxed()||(istMin(t)>=WIN[w][0]&&istMin(t)<WIN[w][1]);
-const ansState=d=>day()<d?'later':day()>d?'closed':relaxed()?'open':istMin()<WIN.answer[0]?'soon':istMin()<WIN.answer[1]?'open':'closed';
+const EXT={'2026-12-14':1200}; // Day 1 answers extended to 20:00 IST for late joiners
+const istDate=t=>new Date((t??Date.now())+19800000).toISOString().slice(0,10);
+const ansEnd=t=>EXT[istDate(t)]??WIN.answer[1];
+const endTxt=()=>{const e=ansEnd();return String(e/60|0).padStart(2,'0')+':'+String(e%60).padStart(2,'0')};
+const ansState=d=>day()<d?'later':day()>d?'closed':relaxed()?'open':istMin()<WIN.answer[0]?'soon':istMin()<ansEnd()?'open':'closed';
 const missionOpen=d=>day()===d&&inWin('mission');
 const clueReleased=i=>day()>i||(day()===i&&(relaxed()||istMin()>=WIN.input[1]));
 const clueLocked=i=>day()>i||Math.floor((Date.now()+19800000)/86400000)>Math.floor(Date.UTC(2026,11,13+i)/86400000); // open all of Day i, locks at midnight IST
@@ -608,14 +613,14 @@ function renderDay(d){
   if(d<3){
     if(as==='soon')puzzles=puzzlePlaceholder(d,'Unlocks at 12:00 IST today');
     else{const list=d===1?k.e:k.r;
-      puzzles=`<div class="card"><h2>${d===1?'Emoji puzzles':'Riddles'}</h2><p class="sub">${d===1?'Decode each set of emojis into a movie or song title.':'Answer in a word or two.'} ${ANS} mark per correct answer, ${FIRST} if you are the first to crack that question. ${TRIES} tries each. ${as==='open'?(relaxed()?'Answers are open.':'Answers close at 15:00 IST.'):'The answer window has closed.'}</p>${list.length?`<div class="pzs">${list.map(p=>pzCard(p,d===1,as==='open')).join('')}</div>`:'<div class="empty">Puzzles are being loaded. Check back soon.</div>'}</div>`}}
+      puzzles=`<div class="card"><h2>${d===1?'Emoji puzzles':'Riddles'}</h2><p class="sub">${d===1?'Decode each set of emojis into a movie or song title.':'Answer in a word or two.'} ${ANS} mark per correct answer, ${FIRST} if you are the first to crack that question. ${TRIES} tries each. ${as==='open'?(relaxed()?'Answers are open.':'Answers close at '+endTxt()+' IST.'):'The answer window has closed.'}</p>${list.length?`<div class="pzs">${list.map(p=>pzCard(p,d===1,as==='open')).join('')}</div>`:'<div class="empty">Puzzles are being loaded. Check back soon.</div>'}</div>`}}
   const c=realClues().find(x=>x.to===myName());
   const shown=[1,2,3].filter(i=>i<=d&&clueReleased(i)).map(i=>({i,t:c?.[LKEY[i]]}));
   const cur=clueReleased(d)?shown[shown.length-1]:null,prev=cur?shown.slice(0,-1):shown;
   const g=S.guess?.['d'+d]||'';
   const guess=as==='open'?`<form id="gForm${d}"><label for="gSel${d}">Day ${d} guess · ${ANS} mark if right, ${FIRST} if you are first</label><div class="row"><select id="gSel${d}"><option value="">Pick a suspect…</option>${opt(others(),g)}</select><button class="btn">${g?'Change guess':'Lock it in'}</button></div>${flHtml('g'+d)}</form>`
     :as==='soon'?'<p class="note">Guessing opens at 12:00 IST.</p>':`<p class="note">Your Day ${d} guess: <b>${g?esc(g):'none'}</b>. Guesses stay sealed until the Grand Reveal.</p>`;
-  const find=`<div class="card"><h2>Find your Santa</h2><p class="sub">Guess each day from 12:00 to 15:00 IST. Every correct daily guess earns ${ANS} mark, and the first correct guesser of the day earns ${FIRST}.</p>${cur?`<div class="warm"><div class="note" style="margin:0">${LEVEL[d]} clue from your Santa</div><div class="clueBig">${cur.t?esc(cur.t):'Your Santa hasn\'t written this clue.'}</div></div>`:`<div class="ph">🔒 Today's ${LEVEL[d].toLowerCase()} clue arrives at 12:00 IST</div>`}${prev.map(p=>`<div class="prev"><b>${LEVEL[p.i]} clue (Day ${p.i}):</b> ${p.t?esc(p.t):'not written'}</div>`).join('')}${guess}</div>`;
+  const find=`<div class="card"><h2>Find your Santa</h2><p class="sub">Guess each day from 12:00 to ${endTxt()} IST. Every correct daily guess earns ${ANS} mark, and the first correct guesser of the day earns ${FIRST}.</p>${cur?`<div class="warm"><div class="note" style="margin:0">${LEVEL[d]} clue from your Santa</div><div class="clueBig">${cur.t?esc(cur.t):'Your Santa hasn\'t written this clue.'}</div></div>`:`<div class="ph">🔒 Today's ${LEVEL[d].toLowerCase()} clue arrives at 12:00 IST</div>`}${prev.map(p=>`<div class="prev"><b>${LEVEL[p.i]} clue (Day ${p.i}):</b> ${p.t?esc(p.t):'not written'}</div>`).join('')}${guess}</div>`;
   const kp=keepInputs(el);el.innerHTML=mission+puzzles+find;restoreInputs(el,kp);
   bindProofForms(el);
   el.querySelectorAll('form[data-pz]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const a=f.querySelector('input').value.trim();if(!a||ansState(d)!=='open')return;const id=f.dataset.pz;
@@ -738,7 +743,7 @@ function computeBoard(){
   const A=S.all.assign,AL=S.all.alias,G=S.all.guesses,santaOf={},pts={},slots={};
   for(const [s,a] of Object.entries(A))if(S.players[s])santaOf[a.giftee]=s;
   for(const [u,a] of Object.entries(AL))if(a?.alias&&S.players[u])pts[u]={det:0,pz:0,ms:0,pen:0,fast:0};
-  const okT=t=>relaxed()||(t>0&&istMin(t)>=WIN.answer[0]&&istMin(t)<WIN.answer[1]);
+  const okT=t=>relaxed()||(t>0&&istMin(t)>=WIN.answer[0]&&istMin(t)<ansEnd(t));
   const hit=(slot,u,ts)=>(slots[slot]=slots[slot]||[]).push({u,ts});
   for(const u of Object.keys(pts)){
     const g=G[u]||{},s=santaOf[name(u)];
@@ -817,6 +822,21 @@ addEventListener('pageshow',e=>{if(e.persisted){wipeInputs();try{render()}catch(
 try{render()}catch(e){}
 let winKey='';setInterval(()=>{const k=[1,2,3].map(d=>ansState(d)+missionOpen(d)+clueLocked(d)+clueReleased(d)).join();if(k!==winKey){winKey=k;try{renderClues();renderMyProof();[1,2,3].forEach(renderDay)}catch(e){}}},20000);
 setInterval(()=>{if(document.visibilityState!=='hidden')sync()},CFG.poll);
+// ---------- auto-update: reload when a newer index.html is published ----------
+const BUILD='2026-12-14-1335';
+async function checkBuild(){try{
+  const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
+  const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;
+  const busy=[...document.querySelectorAll('input,textarea')].some(x=>x.dataset.dirty&&x.value);
+  const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
+  if(!busy)return go();
+  let b=document.getElementById('updBar');if(!b){b=document.createElement('div');b.id='updBar';
+    b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1d3b2a;color:#fff;padding:10px 16px;border-radius:12px;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:15px';
+    b.innerHTML='🎁 A new version of the game is ready. Save your typing, then <button type="button" class="btn sm" style="margin-left:8px">Update now</button>';
+    b.querySelector('button').onclick=go;document.body.appendChild(b)}
+}catch(e){}}
+setTimeout(checkBuild,3000);setInterval(checkBuild,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkBuild()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 sync();
 }
