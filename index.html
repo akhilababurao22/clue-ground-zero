@@ -139,7 +139,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   </div>
   <div class="two">
     <div class="card"><h2>Pick your elf</h2><p class="sub">Your elf is the name on your chit, the person you are Secret Santa for.</p><div id="elfBody"><div class="empty">Join the game first.</div></div></div>
-    <div class="card"><h2>My mystery clues</h2><p class="sub">Write 3 clues about yourself. Your elf gets the difficult one on Day 1, the medium one on Day 2 and the easy one on Day 3. Each clue locks when its day starts.</p><div id="clueBody"><div class="empty">Join the game first.</div></div></div>
+    <div class="card"><h2>My mystery clues</h2><p class="sub">Write 3 clues about yourself. Your elf gets the difficult one on Day 1, the medium one on Day 2 and the easy one on Day 3. You can edit each clue until 23:59 IST on its day; your elf always sees the latest version.</p><div id="clueBody"><div class="empty">Join the game first.</div></div></div>
   </div>
   <div class="card"><h2>🧾 My mission proof</h2><p class="sub">Your classified evidence locker. Submit from here or the daily mission card — both use the same record. No need to submit twice.</p><div id="myProofBody"><div class="empty">Join the game first.</div></div></div>
 </section>
@@ -150,6 +150,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .proof-record .proof-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
 .proof-history{display:grid;gap:10px}.audit-scroll{overflow-x:auto;margin-top:10px}.audit-table{min-width:850px;table-layout:fixed}.audit-table td{vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}.audit-table td:last-child{white-space:normal}.audit-table th:nth-child(1){width:12%}.audit-table th:nth-child(2){width:6%}.audit-table th:nth-child(3){width:23%}.audit-table th:nth-child(4){width:25%}.audit-table th:nth-child(5){width:17%}.audit-table th:nth-child(6){width:17%}
 .mission{background:var(--red);color:#fff;border-radius:14px;padding:18px 20px;font-family:Fredoka,sans-serif;font-size:21px;font-weight:600;line-height:1.25}
+.mission .mtag{display:block;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.9;margin-bottom:6px;font-family:inherit}
 .pzs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
 .pz{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .pz .k{font-size:13px;color:var(--mute)}
@@ -268,7 +269,7 @@ const inWin=(w,t)=>relaxed()||(istMin(t)>=WIN[w][0]&&istMin(t)<WIN[w][1]);
 const ansState=d=>day()<d?'later':day()>d?'closed':relaxed()?'open':istMin()<WIN.answer[0]?'soon':istMin()<WIN.answer[1]?'open':'closed';
 const missionOpen=d=>day()===d&&inWin('mission');
 const clueReleased=i=>day()>i||(day()===i&&(relaxed()||istMin()>=WIN.input[1]));
-const clueLocked=i=>day()>i||(day()===i&&!relaxed()&&istMin()>=WIN.input[1]);
+const clueLocked=i=>day()>i||Math.floor((Date.now()+19800000)/86400000)>Math.floor(Date.UTC(2026,11,13+i)/86400000); // open all of Day i, locks at midnight IST
 const mstat=m=>!m?null:m.status||(m.revoked?'none':m.done?'full':null);
 const LEVEL=['','Difficult','Medium','Easy'],LKEY=['','hard','med','easy'];
 const A1=['Agent','Captain','Professor','Detective','Sir','Lady','Doctor','Major','Inspector','Baron'];
@@ -322,10 +323,14 @@ function sync(){
   finally{GH.p=null}})();
   return GH.p;
 }
-async function put(k,data){
-  const body={message:'cgz: '+k,content:b64e(JSON.stringify(data,null,1)),branch:CFG.branch};if(GH.tree[k])body.sha=GH.tree[k];
-  const r=await api('/contents/'+CFG.dir+'/'+k+'.json',{method:'PUT',body:JSON.stringify(body)});
-  GH.tree[k]=r.content.sha;GH.blobs[r.content.sha]=data;
+async function put(k,data,create){
+  // GitHub answers 409 when two saves hit the branch at the same instant: wait and retry instead of failing
+  for(let i=0;;i++){
+    const body={message:'cgz: '+k,content:b64e(JSON.stringify(data,null,1)),branch:CFG.branch};if(!create&&GH.tree[k])body.sha=GH.tree[k];
+    try{const r=await api('/contents/'+CFG.dir+'/'+k+'.json',{method:'PUT',body:JSON.stringify(body)});
+      GH.tree[k]=r.content.sha;GH.blobs[r.content.sha]=data;return}
+    catch(e){if(e.status===409&&i<4){await new Promise(z=>setTimeout(z,600+i*700));continue}e.key=k;throw e}
+  }
 }
 async function delFile(k){if(!GH.tree[k])return;await api('/contents/'+CFG.dir+'/'+k+'.json',{method:'DELETE',body:JSON.stringify({message:'cgz: remove '+k,sha:GH.tree[k],branch:CFG.branch})});delete GH.tree[k]}
 async function mutate(k,fn){
@@ -529,7 +534,7 @@ function renderClues(){
   const el=$('#clueBody');
   if(!S.players[me]||!S.alias){el.innerHTML='<div class="empty">Join the game first.</div>';return}
   const c=myClue()||{},d=day();
-  const kp=keepInputs(el);el.innerHTML=`<form id="clueForm">${[1,2,3].map(i=>{const k=LKEY[i],lk=clueLocked(i);return `<label for="cl${i}">${LEVEL[i]} clue · edit until 12:00 IST on Day ${i}, then it goes to your elf${lk?' 🔒':''}</label><textarea id="cl${i}" data-keep="cl${i}" maxlength="240" ${lk?'disabled':''} placeholder="${['','I have been at IBM longer than the coffee machine','I sit within 10 desks of you','We had lunch together last week'][i]}">${esc(c[k]||'')}</textarea>`}).join('')}${[1,2,3].some(i=>!clueLocked(i))?'<div class="row" style="margin-top:14px"><button class="btn">Save my clues</button></div>':''}<div class="${clueFlash.err?'msg err':'msg'}" id="clMsg" role="status">${esc(clueFlash.t||'')}</div></form>`;
+  const kp=keepInputs(el);el.innerHTML=`<form id="clueForm">${[1,2,3].map(i=>{const k=LKEY[i],lk=clueLocked(i);return `<label for="cl${i}">${LEVEL[i]} clue · your elf sees it from 12:00 IST on Day ${i} (you can edit it until 23:59 IST that day)${lk?' 🔒':''}</label><textarea id="cl${i}" data-keep="cl${i}" maxlength="240" ${lk?'disabled':''} placeholder="${['','I have been at IBM longer than the coffee machine','I sit within 10 desks of you','We had lunch together last week'][i]}">${esc(c[k]||'')}</textarea>`}).join('')}${[1,2,3].some(i=>!clueLocked(i))?'<div class="row" style="margin-top:14px"><button class="btn">Save my clues</button></div>':''}<div class="${clueFlash.err?'msg err':'msg'}" id="clMsg" role="status">${esc(clueFlash.t||'')}</div></form>`;
   restoreInputs(el,kp);
   $('#clueForm').onsubmit=async e=>{e.preventDefault();const m=$('#clMsg'),btn=e.target.querySelector('button'),data={alias:S.alias?.alias||'',to:S.assign?.giftee||'',ts:Date.now()};
     const flash=(t,err)=>{clueFlash={t,err};const mm=$('#clMsg');if(mm){mm.className=err?'msg err':'msg';mm.textContent=t}};
@@ -598,7 +603,7 @@ function renderDay(d){
   if(!S.players[me]){el.innerHTML='<div class="card"><div class="empty">Join the game on the About Me tab first.</div></div>';return}
   const k=kit(myName()),as=ansState(d),mtxt=k.m[d-1];
   const mVisible=day()>d||missionOpen(d)||mstat(S.mission?.['d'+d]);
-  const mission=`<div class="card"><h2>Secret mission</h2><p class="sub">Keep it classified. Fully completed +${MFULL}, partially +${MPART}, submitted on Day ${d} only. Complete all three for a +${MBONUS} bonus.</p>${!mtxt?'<div class="empty">Missions are being loaded. Check back soon.</div>':mVisible?`<div class="mission">${esc(mtxt)}</div>${missionProofCard(d,'day')}`:'<div class="ph">🔒 Your mission opens at 09:00 IST</div>'}</div>`;
+  const mission=`<div class="card"><h2>Secret mission</h2><p class="sub">Keep it classified. Fully completed +${MFULL}, partially +${MPART}, submitted on Day ${d} only. Complete all three for a +${MBONUS} bonus.</p>${!mtxt?'<div class="empty">Missions are being loaded. Check back soon.</div>':mVisible?`<div class="mission"><span class="mtag">🎯 Your Secret Task for Day ${d}</span>${esc(mtxt)}</div><p class="note" style="margin:8px 0 0">☝️ Do this task today without anyone finding out, then mark it below.</p>${missionProofCard(d,'day')}`:'<div class="ph">🔒 Your mission opens at 09:00 IST</div>'}</div>`;
   let puzzles='';
   if(d<3){
     if(as==='soon')puzzles=puzzlePlaceholder(d,'Unlocks at 12:00 IST today');
@@ -770,11 +775,11 @@ $('#joinForm').onsubmit=async e=>{e.preventDefault();const m=$('#joinMsg');
       else if(!al){m.className='msg err';m.textContent='Pick a pseudonym.'}
       else if(S.aliasTaken.has(slug(al))){m.className='msg err';m.textContent='That pseudonym is taken. Try another!'}
       else{const salt=ab2b(rnd(16)),k=await stretch(pin+'|'+id,salt),sec={...blankSecret(),alias:al};
-        await put('taken/'+slug(al),{t:1});
+        try{await put('taken/'+slug(al),{t:1},true)}catch(e2){if(e2.status===422){e2.alias=1}throw e2}
         await put('players/'+id,{name:nm,salt,ver:k.ver,wish:$('#jWish').value.trim(),nope:$('#jNope').value.trim(),ts:Date.now(),self:await seal(k.raw,sec),adm:await sealFor(st.pub,sec)});
         me=id;KEY.self=k.raw;LS.set('cgz.me',id);LS.set('cgz.sk.'+id,k.raw);m.textContent='';derive()}
     }
-  }catch(err){me=LS.get('cgz.me');m.className='msg err';m.textContent=err.status===409||err.status===422?'Someone just joined as '+nm+'. If it was not you, tell the Chief Elf.':'Could not save ('+errWhy(err)+').'}
+  }catch(err){me=LS.get('cgz.me');m.className='msg err';m.textContent=err.alias?'That pseudonym is already taken. Click Surprise me (or type a new one) and press Join again.':err.status===422&&err.key==='players/'+id?'Someone already joined as '+nm+'. If it was not you, tell the Chief Elf.':(err.status===409||err.status===422)?'GitHub was busy saving. Please press Join again in a few seconds.':'Could not save ('+errWhy(err)+').'}
   $('#joinBtn').disabled=false};
 $('#keyForm').onsubmit=e=>{e.preventDefault();const v=$('#keyIn').value.trim();if(!v)return;GH.token=v;LS.set('cgz.key',v);GH.err='';$('#keyMsg').className='msg';$('#keyMsg').textContent='Saved. Loading the game…';sync()};
 $('#adminForm').onsubmit=async e=>{e.preventDefault();const m=$('#adminMsg'),pw=$('#adminPass').value;if(!pw)return;
