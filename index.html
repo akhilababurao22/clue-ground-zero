@@ -37,7 +37,7 @@ button,input,select,textarea{font:inherit;font-size:16px}
 <header class="hero band"><div class="wrap">
   <div>
     <h1>Clue Ground Zero</h1>
-    <p>Eighteen elves, three days, one question: who is your Secret Santa? Play under a pseudonym, solve your puzzles, finish your secret missions and race up the leaderboard, from your desk or from home.</p>
+    <p>Seventeen elves, three days, one question: who is your Secret Santa? Play under a pseudonym, solve your puzzles, finish your secret missions and race up the leaderboard, from your desk or from home.</p>
   </div>
   <svg viewBox="0 0 320 240" aria-hidden="true">
     <ellipse cx="150" cy="222" rx="110" ry="12" fill="rgba(0,0,0,.18)"/>
@@ -253,7 +253,8 @@ const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 const BASE17=['Raghvender','Raghuveer','Deeksha','Charles','Avinash','Varun','Vineet','Pabitra','Amit','Vaishali','Akhila','Sandhya','Arvind','Mansoor','Shrirang','Gireesh','Vishal'].sort((a,b)=>a.localeCompare(b));
 const LATE=['BhavyaShree'];
 const KIT_ORDER=[...BASE17,...LATE]; // puzzle/mission assignment order: never reorder, only append
-const ROSTER=[...KIT_ORDER].sort((a,b)=>a.localeCompare(b));
+const LEFT=['Gireesh']; // dropped out: hidden everywhere, but kept in KIT_ORDER so nobody's puzzles/missions change
+const ROSTER=KIT_ORDER.filter(n=>!LEFT.includes(n)).sort((a,b)=>a.localeCompare(b));
 const STAGES=[
  {t:'Sign-ups are open',d:'Join, pick your elf and write your 3 mystery clues on the About Me tab.'},
  {t:'Day 1 is live',d:'Mission opens 09:00 IST. Clue of the day can be edited until 12:00. Puzzles and guesses open 12:00 to 20:00 IST (extended).'},
@@ -823,7 +824,7 @@ try{render()}catch(e){}
 let winKey='';setInterval(()=>{const k=[1,2,3].map(d=>ansState(d)+missionOpen(d)+clueLocked(d)+clueReleased(d)).join();if(k!==winKey){winKey=k;try{renderClues();renderMyProof();[1,2,3].forEach(renderDay)}catch(e){}}},20000);
 setInterval(()=>{if(document.visibilityState!=='hidden')sync()},CFG.poll);
 // ---------- auto-update: reload when a newer index.html is published ----------
-const BUILD='2026-12-14-1335';
+const BUILD='2026-12-14-1936';
 async function checkBuild(){try{
   const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
   const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;
