@@ -235,6 +235,8 @@ table.lb td.tot{font-family:Fredoka,sans-serif;font-weight:700;font-size:18px}
       <label for="penWhy">Reason</label><input id="penWhy" maxlength="160" placeholder="Revealed their secret mission">
       <div class="row" style="margin-top:12px"><button class="btn" type="button" id="penAdd">Deduct marks</button><button class="btn alt" type="button" id="penForfeit">Forfeit score so far</button></div>
       <div class="msg" id="penMsg" role="status"></div><div id="penList" class="proof-history" style="margin-top:10px"></div></div>
+    <div style="margin-top:24px"><h3>🔐 Change the Chief Elf passphrase</h3><p class="note">Works while the desk is unlocked. Everything is kept; only the passphrase changes.</p>
+      <div class="row"><input id="cpNew" type="password" autocomplete="off" placeholder="New passphrase (8+ characters)"><button class="btn" type="button" id="cpGo">Change passphrase</button></div><div class="msg" id="cpMsg" role="status"></div></div>
     <div style="margin-top:24px"><h3>🔑 Reset a player's PIN</h3><p class="note">For a player who forgot their PIN. Their pseudonym, elf, clues, answers and missions are kept. Tell them the new PIN privately; they log in with it on any device.</p>
       <div class="two" style="gap:0 16px"><div><label for="rpWho">Player</label><select id="rpWho"><option value="">Pick a player…</option></select></div><div><label for="rpPin">New 6-digit PIN</label><input id="rpPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="e.g. 482913"></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" type="button" id="rpGo">Reset PIN</button></div><div class="msg" id="rpMsg" role="status"></div></div>
@@ -387,12 +389,12 @@ const blankSecret=()=>({alias:'',elf:'',clueId:rid(),guesses:{},missions:{}});
 async function mySecret(file){const f=file||get('players/'+me);if(!f?.self||!KEY.self)return null;return cached('s'+me,f.self,()=>open_(KEY.self,f.self))}
 async function saveSecret(fn){
   const st=get('admin/state');if(!st?.pub)throw new Error('not set up');
-  return savePlayer(async p=>{const s=(p.self&&KEY.self?await open_(KEY.self,p.self):null)||blankSecret();await fn(s);p.self=await seal(KEY.self,s);p.adm=await sealFor(st.pub,s);return p});
+  return savePlayer(async p=>{const s=(p.self&&KEY.self?await open_(KEY.self,p.self):null)||blankSecret();await fn(s);p.self=await seal(KEY.self,s);p.adm=await sealFor(st.pub,s);p.admFor=st.pub.x;return p});
 }
 async function adminSecret(){const f=get('admin/secret');if(!f?.box||!KEY.adminRaw)return {reviews:{},penalties:{}};return (await cached('a',f.box,()=>open_(KEY.adminRaw,f.box)))||{reviews:{},penalties:{}}}
 async function mutateAdmin(fn){return mutate('admin/secret',async f=>{const cur=f.box?await open_(KEY.adminRaw,f.box):{reviews:{},penalties:{}};cur.reviews=cur.reviews||{};cur.penalties=cur.penalties||{};await fn(cur);return {box:await seal(KEY.adminRaw,cur)}})}
 // ---------- derive ----------
-let dSeq=0,pubT=null;
+let dSeq=0,pubT=null,resealing=false;
 function derive(){const n=++dSeq;deriveAsync(n).catch(e=>console.error(e))}
 async function deriveAsync(n){
   const P={},PA={},raw={};
@@ -426,6 +428,7 @@ async function deriveAsync(n){
   if(n!==dSeq)return;
   try{render()}catch(e){console.error(e)}
   if(admin){clearTimeout(pubT);pubT=setTimeout(publishBoard,1500)}
+  if(me&&KEY.self&&st.pub&&raw[me]&&raw[me].self&&raw[me].admFor!==st.pub.x&&!resealing){resealing=true;saveSecret(()=>{}).catch(e=>console.warn('reseal',e)).finally(()=>{resealing=false})}
 }
 async function publishBoard(){
   if(!admin)return;
@@ -704,6 +707,18 @@ function renderPenalties(){
 async function addPenalty(u,pts,why){
   await mutateAdmin(x=>{const it=[...(x.penalties[u]?.items||[]),{pts,why,ts:Date.now()}];x.penalties[u]={items:it}});
 }
+$('#cpGo').onclick=async()=>{const m=$('#cpMsg'),pw=$('#cpNew').value;
+  if(!admin||!KEY.adminPriv){m.className='msg err';m.textContent='Unlock the desk first.';return}
+  if(pw.length<8){m.className='msg err';m.textContent='Use at least 8 characters.';return}
+  m.className='msg';m.textContent='Changing… (this takes a second)';
+  try{const s=JSON.parse(SS.get('cgz.adm')||'null');if(!s?.jwk)throw new Error('reload the desk and try again');
+    const cur=await open_(KEY.adminRaw,get('admin/secret')?.box).catch(()=>({reviews:{},penalties:{}}));
+    const salt=ab2b(rnd(16)),k=await stretch(pw,salt),priv=await seal(k.raw,s.jwk);
+    await mutate('admin/state',st=>({...st,priv,salt,ver:k.ver}));
+    await put('admin/secret',{box:await seal(k.raw,cur||{reviews:{},penalties:{}})});
+    KEY.adminRaw=k.raw;SS.set('cgz.adm',JSON.stringify({raw:k.raw,jwk:s.jwk}));$('#cpNew').value='';
+    m.textContent='✅ Passphrase changed. Write it down somewhere safe!'}
+  catch(e){m.className='msg err';m.textContent='Could not change ('+errWhy(e)+').'}};
 $('#rpGo').onclick=async()=>{const m=$('#rpMsg'),u=$('#rpWho').value,pin=$('#rpPin').value.trim();
   if(!admin){m.className='msg err';m.textContent='Unlock the desk first.';return}
   if(!u){m.className='msg err';m.textContent='Pick a player first.';return}
@@ -798,7 +813,7 @@ $('#joinForm').onsubmit=async e=>{e.preventDefault();const m=$('#joinMsg');
       else if(S.aliasTaken.has(slug(al))){m.className='msg err';m.textContent='That pseudonym is taken. Try another!'}
       else{const salt=ab2b(rnd(16)),k=await stretch(pin+'|'+id,salt),sec={...blankSecret(),alias:al};
         try{await put('taken/'+slug(al),{t:1},true)}catch(e2){if(e2.status===422){e2.alias=1}throw e2}
-        await put('players/'+id,{name:nm,salt,ver:k.ver,wish:$('#jWish').value.trim(),nope:$('#jNope').value.trim(),ts:Date.now(),self:await seal(k.raw,sec),adm:await sealFor(st.pub,sec)});
+        await put('players/'+id,{name:nm,salt,ver:k.ver,wish:$('#jWish').value.trim(),nope:$('#jNope').value.trim(),ts:Date.now(),self:await seal(k.raw,sec),adm:await sealFor(st.pub,sec),admFor:st.pub.x});
         me=id;KEY.self=k.raw;LS.set('cgz.me',id);LS.set('cgz.sk.'+id,k.raw);m.textContent='';derive()}
     }
   }catch(err){me=LS.get('cgz.me');m.className='msg err';m.textContent=err.alias?'That pseudonym is already taken. Click Surprise me (or type a new one) and press Join again.':err.status===422&&err.key==='players/'+id?'Someone already joined as '+nm+'. If it was not you, tell the Chief Elf.':(err.status===409||err.status===422)?'GitHub was busy saving. Please press Join again in a few seconds.':'Could not save ('+errWhy(err)+').'}
@@ -840,7 +855,7 @@ try{render()}catch(e){}
 let winKey='';setInterval(()=>{const k=[1,2,3].map(d=>ansState(d)+missionOpen(d)+clueLocked(d)+clueReleased(d)).join();if(k!==winKey){winKey=k;try{renderClues();renderMyProof();[1,2,3].forEach(renderDay)}catch(e){}}},20000);
 setInterval(()=>{if(document.visibilityState!=='hidden')sync()},CFG.poll);
 // ---------- auto-update: reload when a newer index.html is published ----------
-const BUILD='2026-12-15-1050';
+const BUILD='2026-12-15-1250';
 async function checkBuild(){try{
   const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
   const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;
