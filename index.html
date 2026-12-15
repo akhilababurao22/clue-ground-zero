@@ -235,6 +235,9 @@ table.lb td.tot{font-family:Fredoka,sans-serif;font-weight:700;font-size:18px}
       <label for="penWhy">Reason</label><input id="penWhy" maxlength="160" placeholder="Revealed their secret mission">
       <div class="row" style="margin-top:12px"><button class="btn" type="button" id="penAdd">Deduct marks</button><button class="btn alt" type="button" id="penForfeit">Forfeit score so far</button></div>
       <div class="msg" id="penMsg" role="status"></div><div id="penList" class="proof-history" style="margin-top:10px"></div></div>
+    <div style="margin-top:24px"><h3>🔑 Reset a player's PIN</h3><p class="note">For a player who forgot their PIN. Their pseudonym, elf, clues, answers and missions are kept. Tell them the new PIN privately; they log in with it on any device.</p>
+      <div class="two" style="gap:0 16px"><div><label for="rpWho">Player</label><select id="rpWho"><option value="">Pick a player…</option></select></div><div><label for="rpPin">New 6-digit PIN</label><input id="rpPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="e.g. 482913"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" type="button" id="rpGo">Reset PIN</button></div><div class="msg" id="rpMsg" role="status"></div></div>
     <label for="rulesIn">Rules text, shown on the Rules tab</label>
     <textarea id="rulesIn" style="min-height:160px" placeholder="Paste the rules here"></textarea>
     <div class="row" style="margin-top:12px"><button class="btn" id="rulesSave">Save rules</button><button class="btn alt" id="scoreBtn">Refresh now</button></div>
@@ -691,6 +694,7 @@ function renderPenalties(){
   if(!admin)return;
   const ids=Object.keys(S.players).sort((a,b)=>name(a).localeCompare(name(b))),sel=$('#penWho'),cur=sel.value;
   sel.innerHTML='<option value="">Pick a player…</option>'+ids.map(u=>`<option value="${esc(u)}"${u===cur?' selected':''}>${esc(name(u))}</option>`).join('');
+  {const r=$('#rpWho'),rc=r.value;r.innerHTML='<option value="">Pick a player…</option>'+ids.map(u=>`<option value="${esc(u)}"${u===rc?' selected':''}>${esc(name(u))}</option>`).join('')}
   const rows=[];for(const [u,p] of Object.entries(S.all.penalties))(p?.items||[]).forEach((x,i)=>rows.push({u,i,x}));
   rows.sort((a,b)=>(b.x.ts||0)-(a.x.ts||0));
   $('#penList').innerHTML=rows.length?rows.map((r,k)=>`<div class="proof-record"><div class="row"><b>${esc(name(r.u))}</b><span class="tag">${r.x.pts} marks</span><span class="note" style="margin:0">${esc(proofTime(r.x.ts))}</span><button type="button" class="btn alt sm" data-penrm="${k}">${pend==='pen|'+r.u+'|'+r.x.ts?'Click again to remove':'Remove'}</button></div><div class="note">${esc(r.x.why||'No reason given')}</div></div>`).join(''):'<div class="note">No penalties so far.</div>';
@@ -700,6 +704,18 @@ function renderPenalties(){
 async function addPenalty(u,pts,why){
   await mutateAdmin(x=>{const it=[...(x.penalties[u]?.items||[]),{pts,why,ts:Date.now()}];x.penalties[u]={items:it}});
 }
+$('#rpGo').onclick=async()=>{const m=$('#rpMsg'),u=$('#rpWho').value,pin=$('#rpPin').value.trim();
+  if(!admin){m.className='msg err';m.textContent='Unlock the desk first.';return}
+  if(!u){m.className='msg err';m.textContent='Pick a player first.';return}
+  if(!/^\d{6}$/.test(pin)){m.className='msg err';m.textContent='The new PIN must be 6 digits.';return}
+  const btn=$('#rpGo');btn.disabled=true;m.className='msg';m.textContent='Resetting… (this takes a second)';
+  try{await sync();const p=get('players/'+u);if(!p?.adm)throw new Error('player file has no admin copy');
+    const sec=await openFrom(KEY.adminPriv,p.adm),salt=ab2b(rnd(16)),k=await stretch(pin+'|'+u,salt),self=await seal(k.raw,sec);
+    await mutate('players/'+u,cur=>({...cur,salt,ver:k.ver,self}));
+    if(u===me){KEY.self=k.raw;LS.set('cgz.sk.'+u,k.raw)}
+    $('#rpPin').value='';m.className='msg';m.textContent='✅ PIN reset for '+name(u)+'. Tell them the new PIN privately; they pick their name, enter it and click Log in.'}
+  catch(e){m.className='msg err';m.textContent='Could not reset ('+errWhy(e)+').'}
+  btn.disabled=false};
 $('#penAdd').onclick=async()=>{const m=$('#penMsg'),u=$('#penWho').value,n=Math.round(+$('#penPts').value),why=$('#penWhy').value.trim();
   if(!u||!(n>0)){m.className='msg err';m.textContent='Pick a player and a number of marks above 0.';return}
   const b=$('#penAdd');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Click again to deduct';m.className='msg err';m.textContent='Deduct '+n+' marks from '+name(u)+'? Click again to confirm.';return}
@@ -824,7 +840,7 @@ try{render()}catch(e){}
 let winKey='';setInterval(()=>{const k=[1,2,3].map(d=>ansState(d)+missionOpen(d)+clueLocked(d)+clueReleased(d)).join();if(k!==winKey){winKey=k;try{renderClues();renderMyProof();[1,2,3].forEach(renderDay)}catch(e){}}},20000);
 setInterval(()=>{if(document.visibilityState!=='hidden')sync()},CFG.poll);
 // ---------- auto-update: reload when a newer index.html is published ----------
-const BUILD='2026-12-14-1936';
+const BUILD='2026-12-15-1050';
 async function checkBuild(){try{
   const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
   const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;
